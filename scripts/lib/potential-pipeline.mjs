@@ -85,7 +85,7 @@ export async function backfillFlows(dates, days, context, loadFlows) {
 // A fresh GitHub Actions checkout carries only the initial seed. Restore the
 // deployed rolling files even on intraday runs so a deploy cannot reset them.
 export async function refreshPotentialRadar({
-  read, write, marketDate, market, benchmark, monthlyRevenueIndex, days, stockList, newsList, generatedAt, loadFlows, research, fetchJson,
+  read, write, marketDate, market, benchmark, monthlyRevenueIndex, days, stockList, newsList, generatedAt, loadFlows, research, fetchJson, closingReports,
 }) {
   const readPart = key => read('data/radar/' + paths[key], { remoteTimeoutMs: 18000, remoteAttempts: 1 });
   const previous = {};
@@ -110,7 +110,7 @@ export async function refreshPotentialRadar({
     try {
       const dates = benchmark.map(r => r.date);
       const updated = await updatePotentialSources({
-        marketDate, tradingDates: dates, existing: cache, monthlyRevenueIndex, generatedAt,
+        marketDate, closingReports, tradingDates: dates, existing: cache, monthlyRevenueIndex, generatedAt,
       });
       updated.benchmark = benchmark;
       if (fetchJson) {

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseDailyQuotes, parseRevenueCsv, unpackPotentialSources, updatePotentialSources } from './potential-sources.mjs';
+import { exchangeSessionRows, parseDailyQuotes, parseRevenueCsv, unpackPotentialSources, updatePotentialSources } from './potential-sources.mjs';
 
 const day = '2026-06-15';
 const tuple = ['2330', 100, 103, 99, 101, 4000, 404000];
@@ -118,4 +118,20 @@ test('current MOPS backfill records observation day, tolerates failures, and ret
   calls.length = 0;
   await updatePotentialSources({ ...live, existing: first });
   assert.deepEqual(calls, [['otc', '2026-03']]);
+});
+
+test('reuse complete same-session closing rows instead of downloading both markets twice', async () => {
+  const daily = (i) => ({代號:String(1000+i),日期:day,開盤價:100,最高價:103,最低價:99,收盤價:101,成交量:4000,成交值:404000});
+  const twse=Array.from({length:800},(_,i)=>daily(i));
+  const tpex=Array.from({length:650},(_,i)=>daily(i+2000));
+  assert.equal(exchangeSessionRows(twse, 'twse', '2026-06-12'),null);
+  assert.equal(exchangeSessionRows([...twse,twse[0]], 'twse', day),null);
+  assert.equal(exchangeSessionRows([{...twse[0],日期:'2026-06-12'},...twse.slice(1)], 'twse', day),null);
+  assert.equal(exchangeSessionRows([{...twse[0],最高價:99},...twse.slice(1)], 'twse', day),null);
+  const requested=[];
+  const cache=await updatePotentialSources({...options,closingReports:{twse,tpex},
+    getDay:async venue=>{requested.push(venue);return []},getMonth:async()=>[]});
+  assert.deepEqual(requested,[]);
+  assert.equal(cache.days[day].twse.length,800);
+  assert.deepEqual(cache.days[day].tpex[0],['3000',...tuple.slice(1)]);
 });

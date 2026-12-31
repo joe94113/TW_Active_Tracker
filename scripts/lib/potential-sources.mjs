@@ -52,6 +52,24 @@ export function parseDailyQuotes(payload, market, date) {
   return result;
 }
 
+// Use an already validated exchange closing report when the main refresh
+// and the potential screen need the same session. Never use live quotes.
+export function exchangeSessionRows(rows, market, date) {
+  const output = [];
+  const codes = new Set();
+  for (const row of rows ?? []) {
+    const code = row.代號;
+    if (row.日期 !== date || !codePattern.test(code)) continue;
+    const values = [row.開盤價,row.最高價,row.最低價,row.收盤價,row.成交量,row.成交值];
+    const [open,high,low,close] = values;
+    if (values.some(v=>!Number.isFinite(v) || v<=0) || high<Math.max(open,close) || low>Math.min(open,close)) continue;
+    if (codes.has(code)) return null;
+    output.push([code,...values]);
+    codes.add(code);
+  }
+  return output.length >= (market === 'twse' ? 800 : 650) ? output : null;
+}
+
 async function fetchDay(market, date) {
   const payload = await request({
     url: dayUrl(market, date),
@@ -168,7 +186,7 @@ async function updateRevenues({ marketDate, existing, generatedAt, today, monthl
 
 export async function updatePotentialSources({
   marketDate, tradingDates = [], existing, generatedAt = new Date().toISOString(),
-  monthlyRevenueIndex, getDay = fetchDay, getMonth = fetchMonth, today = taipeiDate(new Date().toISOString()),
+  closingReports, monthlyRevenueIndex, getDay = fetchDay, getMonth = fetchMonth, today = taipeiDate(new Date().toISOString()),
 }) {
   if (!dayPattern.test(marketDate)) throw new Error('缺少行情基準日');
   const dates = [...new Set([...Object.keys(existing?.days ?? {}), ...tradingDates, marketDate])]
@@ -180,7 +198,9 @@ export async function updatePotentialSources({
     for (const date of dates.toReversed()) {
       if (days[date][market]?.length) continue;
       try {
-        const rows = await getDay(market, date);
+        const received = date === marketDate ? exchangeSessionRows(closingReports?.[market], market, date) : null;
+        const rows = received ?? await getDay(market, date);
+        if (received) console.log('[潛力股雷達] ' + market + ' 共用當日收盤 ' + date + ' ' + received.length + ' 筆');
         if (!rows?.length) throw new Error('行情缺漏');
         days[date][market] = rows;
         failures = 0;

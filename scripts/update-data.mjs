@@ -3900,6 +3900,7 @@ async function fetchMarketOverview(優先日期 = null, 既有市場總覽 = nul
         '熱門股以成交量與成交值為主，並排除 ETF 與受益證券，聚焦上市與上櫃一般股票。',
       ],
     },
+    closingReports: { twse: 上市個股, tpex: 上櫃個股 },
     全部個股,
     個股索引,
     評價索引,
@@ -6856,7 +6857,7 @@ async function main() {
   const 現在 = new Date();
   const 指定市場查詢日期 = resolveConfiguredMarketDate();
   const 既有儀表板 = await readDeployedOrLocalJson('data/dashboard.json');
-  const { 市場總覽, 全部個股, 個股索引, 評價索引 } = await fetchMarketOverview(
+  const { 市場總覽, 全部個股, 個股索引, 評價索引, closingReports } = await fetchMarketOverview(
     指定市場查詢日期,
     既有儀表板?.市場總覽 ?? null,
   );
@@ -7200,7 +7201,7 @@ async function main() {
       themeHistory: 題材輪動歷史,
     });
   await refreshPotentialRadar({
-    research, fetchJson,
+    research, fetchJson, closingReports,
     read: async (file, opts) => {
       const [online, stored] = await Promise.all([
         readDeployedOrLocalJson(file, opts),

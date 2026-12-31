@@ -274,6 +274,10 @@ function validateStructure(data) {
     const completed = Array.isArray(marketOverview?.近五日節奏)
       ? marketOverview.近五日節奏.map(day => day?.日期).filter(date => isIsoDate(date) && date <= closeDate)
       : [];
+    if (manifest.compactSearchPath && manifest.sourceHealth?.market?.status === 'healthy' &&
+        manifest.sourceHealth.market.tpexDailyQuotes?.dataDate === closeDate && radar?.marketDate !== closeDate) {
+      errors.push('Both daily markets are available but potential radar has not advanced to ' + closeDate + '.');
+    }
     // The first close can precede the last exchange's daily publication.
     const previous = completed.filter(date => date < closeDate).sort().at(-1);
     if (!isIsoDate(radar?.marketDate) || !isIsoDate(closeDate) ||
