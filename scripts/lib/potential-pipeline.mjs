@@ -102,7 +102,7 @@ export async function refreshPotentialRadar({
   const taipeiTime = new Date(Date.parse(generatedAt) + 8 * 3600000).toISOString();
   const today = taipeiTime.slice(0, 10);
   const canUpdate = marketDate && benchmark.at(-1)?.date === marketDate &&
-    (marketDate < today && (marketDate !== cache?.marketDate || !cache.adjustments || !previous.radar?.backtest?.groups?.[0]?.adjustedStats) ||
+    (marketDate < today && marketDate !== cache?.marketDate ||
       marketDate === today && taipeiTime.slice(11, 16) >= '14:00') &&
     (!cache?.marketDate || cache.marketDate <= marketDate);
   let bundle;

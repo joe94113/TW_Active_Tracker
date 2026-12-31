@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mergeStored, markGaps, compactSearch, scanSummary } from './market-audit.mjs';
+import { recoverMarketDays, mergeStored, markGaps, compactSearch, scanSummary } from './market-audit.mjs';
 import { marketStatus, describeSources } from '../../src/lib/marketStatus.js';
 import { collectResearch, normalizeRelease, parseAdjustments, backfillReleases } from './official-research.mjs';
 import { buildThemeHistoryOverview } from '../../src/lib/themeHistory.js';
@@ -77,4 +77,15 @@ test('scheduled Taipei sessions cover the intraday, final price, institutional a
   assert.equal(slots.length,new Set(slots).size);
   assert.match(yaml,/if: github.ref == 'refs\/heads\/main' && needs.refresh.outputs.data_changed/);
   assert.match(yaml,/github.event_name == 'schedule' && needs.refresh.outputs.data_changed/);
+});
+
+test('fill missing turnover only for known missing sessions without inserting a synthetic selection', async () => {
+  const day='2026-12-10';
+  const dest={ snapshots:[], gaps:{missing:[day]} };
+  await recoverMarketDays([dest],async month=>{
+    assert.equal(month,'20261201');
+    return [day,'2026-12-09'].map(Date=>({Date, TAIEX:'32,000.23',TradeVolume:'9,000',TradeValue:'90,000'}));
+  },d=>d);
+  assert.deepEqual(dest.marketSessions,[{date:day,index:32000.23,shares:9000,turnover:90000}]);
+  assert.deepEqual(dest.snapshots,[]);
 });

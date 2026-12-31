@@ -37,7 +37,7 @@ import { buildGlobalMarketsDashboard, GLOBAL_MARKET_SYMBOLS } from './lib/global
 import { buildSelectionRadar } from './lib/selection-radar.mjs';
 import { buildEntryRadar } from './lib/entry-radar.mjs';
 import { fetchReleases, collectResearch, backfillReleases } from './lib/official-research.mjs';
-import { mergeStored, markGaps, compactSearch, scanSummary } from './lib/market-audit.mjs';
+import { mergeStored, markGaps, compactSearch, scanSummary, recoverMarketDays } from './lib/market-audit.mjs';
 import { closedBenchmark, refreshPotentialRadar } from './lib/potential-pipeline.mjs';
 import { refreshSerenityIfNeeded, usableSerenity } from './lib/serenity-refresh.mjs';
 import { misTradePrice } from '../src/lib/misTrade.js';
@@ -7190,6 +7190,9 @@ async function main() {
     priceLookup: new Map(強化個股摘要清單.map((item) => [item.code, item])),
   });
   markGaps(選股回放歷史, sessions);
+  選股回放歷史.marketSessions = 既有選股回放.marketSessions ?? [];
+  題材輪動歷史.marketSessions = 既有題材歷史.marketSessions ?? [];
+  await recoverMarketDays([選股回放歷史, 題材輪動歷史], fetchTwseMarketCadenceMonth, convertRocDateToIso);
   const candidateRadar = await readJsonIfExists(path.join(選股雷達資料目錄, 'potential.json'));
   const ETF快取結果 = successes.filter((item) => item.cacheNote || item.snapshot?.stale);
   const ETF來源健康 = {

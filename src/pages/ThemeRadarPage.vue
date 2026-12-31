@@ -1,4 +1,5 @@
 ﻿<script setup>
+import RecoveredMarketDays from '../components/RecoveredMarketDays.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useGlobalData } from '../composables/useGlobalData';
@@ -422,6 +423,7 @@ function formatChangeTone(value) {
         </div>
         <template v-else-if="historyOverview.snapshotCount">
           <p v-if="themeHistory?.gaps?.missing?.length" class="ir-data-note is-warning">缺少 {{ themeHistory.gaps.missing.length }} 個交易日紀錄。升降比較從 {{ themeHistory.gaps.consecutiveFrom }} 連續資料起算。</p>
+            <RecoveredMarketDays :history="themeHistory" />
           <section class="theme-history-summary-grid">
             <article class="sub-panel theme-history-summary-card">
               <span class="theme-spotlight-label">目前主線</span>
