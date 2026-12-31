@@ -1,67 +1,67 @@
 {
-  "updatedAt": "2026-12-31T03:16:50.680Z",
+  "updatedAt": "2026-12-31T07:20:57.321Z",
   "marketDate": "2026-12-31",
   "lookbackDays": 240,
   "note": "以近 240 個交易日內各技術訊號出現後的 20 日方向報酬估算，作為訊號可信度參考。",
   "signals": {
     "macd-bearish-cross": {
-      "samples": 2034,
-      "winRate": 53.19567354965585,
-      "avgReturn20": -0.8459617663744113,
+      "samples": 2051,
+      "winRate": 52.9985372988786,
+      "avgReturn20": -0.743602422470303,
       "tone": "normal"
     },
     "death-cross": {
-      "samples": 1702,
-      "winRate": 53.17273795534665,
-      "avgReturn20": -0.08419517872542469,
+      "samples": 1694,
+      "winRate": 52.24321133412042,
+      "avgReturn20": -0.39750501562684815,
       "tone": "normal"
     },
     "kd-bullish": {
-      "samples": 2282,
-      "winRate": 43.51446099912358,
-      "avgReturn20": -0.4912151236720034,
+      "samples": 2288,
+      "winRate": 43.31293706293706,
+      "avgReturn20": -0.587354669904859,
       "tone": "normal"
     },
     "break-above-long-ma": {
-      "samples": 1668,
-      "winRate": 43.52517985611511,
-      "avgReturn20": 0.27861509886429114,
+      "samples": 1651,
+      "winRate": 43.185947910357356,
+      "avgReturn20": 0.14002180176296886,
       "tone": "normal"
     },
     "macd-bullish-cross": {
-      "samples": 2122,
-      "winRate": 45.38171536286522,
-      "avgReturn20": 1.2278040336010576,
+      "samples": 2138,
+      "winRate": 45.088868101029,
+      "avgReturn20": 0.9488555680444567,
       "tone": "normal"
     },
     "golden-cross": {
-      "samples": 1580,
-      "winRate": 45,
-      "avgReturn20": 0.6523139100472292,
+      "samples": 1564,
+      "winRate": 44.75703324808184,
+      "avgReturn20": 0.6728019289436185,
       "tone": "normal"
     },
     "break-below-long-ma": {
-      "samples": 1869,
-      "winRate": 53.71856607811664,
-      "avgReturn20": 0.7790450993180106,
+      "samples": 1853,
+      "winRate": 54.344306529951425,
+      "avgReturn20": 0.7861562474629099,
       "tone": "normal"
     },
     "kd-bearish": {
-      "samples": 1362,
-      "winRate": 55.13950073421439,
-      "avgReturn20": -1.3752600767486518,
+      "samples": 1345,
+      "winRate": 55.687732342007436,
+      "avgReturn20": -0.7138317582673631,
       "tone": "normal"
     },
     "rsi-oversold": {
-      "samples": 2234,
-      "winRate": 58.19158460161146,
-      "avgReturn20": 5.470712624534959,
+      "samples": 2305,
+      "winRate": 54.96746203904556,
+      "avgReturn20": 4.27241279967302,
       "tone": "up"
     },
     "rsi-overbought": {
-      "samples": 3176,
-      "winRate": 50.47229219143576,
-      "avgReturn20": -3.889296801328753,
+      "samples": 3101,
+      "winRate": 51.69300225733634,
+      "avgReturn20": -2.67768962223873,
       "tone": "down"
     }
   }

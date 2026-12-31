@@ -1,19 +1,29 @@
 {
   "appName": "台股主動通",
-  "generatedAt": "2026-12-31T03:16:50.680Z",
+  "generatedAt": "2026-12-31T07:20:57.321Z",
   "stale": true,
   "sourceHealth": {
     "market": {
       "status": "healthy",
       "source": "twse-tpex-market-data",
-      "dataDate": "2026-12-30",
+      "dataDate": "2026-12-31",
+      "tpexDailyQuotes": {
+        "source": "tpex-dailyQuotes",
+        "status": "healthy",
+        "dataDate": "2026-12-31",
+        "count": 904,
+        "fallbackErrors": [
+          "tpex_mainboard_daily_close_quotes 同日行情筆數不足"
+        ]
+      },
       "missingDatasets": [],
       "marketCadence": {
         "status": "healthy",
         "source": "twse-fmtqik",
         "cachedDates": [],
         "supplementalSource": null
-      }
+      },
+      "lastSuccessAt": "2026-12-31T07:23:17.523Z"
     },
     "etf": {
       "status": "healthy",
@@ -21,104 +31,173 @@
       "freshCount": 25,
       "staleCount": 0,
       "failedCount": 0,
-      "staleCodes": []
+      "staleCodes": [],
+      "lastSuccessAt": "2026-12-31T07:23:17.523Z"
     },
     "financial": {
       "status": "healthy",
       "source": "twse-tpex-openapi",
       "missingDatasets": [],
-      "fallback": null
+      "fallback": null,
+      "lastSuccessAt": "2026-12-31T07:23:17.523Z"
     },
     "margin": {
       "source": "twse-tpex-margin",
-      "status": "healthy",
+      "status": "partial",
       "dataDate": "2026-12-30",
-      "requestedMarketDate": "2026-12-30",
+      "requestedMarketDate": "2026-12-31",
       "venues": [
         {
           "venue": "TWSE",
           "count": 1064,
           "dataDate": "2026-12-30",
-          "errors": []
+          "errors": [
+            "2026-12-31 日期不符或尚未公布"
+          ]
         },
         {
           "venue": "TPEx",
           "count": 814,
           "dataDate": "2026-12-30",
-          "errors": []
+          "errors": [
+            "2026-12-31 欄位不符或無資料"
+          ]
         }
-      ]
+      ],
+      "lastSuccessAt": null
     },
     "institutional": {
-      "status": "healthy",
+      "status": "partial",
       "source": "twse-tpex-daily-reports",
       "dataDate": "2026-12-30",
-      "partialDates": []
+      "requestedMarketDate": "2026-12-31",
+      "reason": "2026-12-31 報表未齊，資料截至 2026-12-30",
+      "partialDates": [
+        {
+          "date": "2026-12-31",
+          "missingMarkets": [
+            "上市"
+          ]
+        }
+      ],
+      "lastSuccessAt": null
     },
     "futures": {
       "status": "healthy",
-      "source": "taifex-openapi",
-      "dataDate": "2026-12-30",
-      "format": "json",
+      "source": "taifex-institution-download",
+      "dataDate": "2026-12-31",
+      "format": "csv",
       "fallbackFromDate": null,
       "technicalHistoryStaleCount": 0,
-      "fallbackErrors": []
+      "fallbackErrors": [],
+      "lastSuccessAt": "2026-12-31T07:23:17.523Z"
     },
     "brokerBranches": {
-      "histock": {
-        "attempted": 90,
-        "succeeded": 90,
-        "failed": 0,
-        "skipped": 0,
-        "requestCount": 90,
-        "failureCodes": {},
-        "failedStocks": [],
-        "skippedStocks": [],
-        "failedBranches": [],
-        "skippedBranches": []
-      },
-      "fubon": {
-        "attempted": 79,
-        "succeeded": 79,
-        "failed": 0,
-        "skipped": 0,
-        "requestCount": 79,
-        "failureCodes": {},
-        "failedStocks": [],
-        "skippedStocks": [],
-        "failedBranches": [],
-        "skippedBranches": []
-      },
-      "cmoney": {
-        "attempted": 79,
-        "succeeded": 79,
-        "failed": 0,
-        "skipped": 0,
-        "requestCount": 79,
-        "failureCodes": {},
-        "failedStocks": [],
-        "skippedStocks": [],
-        "failedBranches": [],
-        "skippedBranches": []
-      },
       "status": "stale",
-      "source": "deployed-cache",
-      "dataDate": "2026-11-03",
+      "source": "histock-single-day",
+      "dataDate": "2026-12-30",
       "requestedMarketDate": "2026-12-31",
-      "cacheHit": true,
-      "reason": "台北時間 14:00 前不重抓日資料；收盤後再更新"
+      "fetchedAt": "2026-12-31T07:23:16.966Z",
+      "closeSource": "TWSE / TPEx",
+      "errors": [],
+      "lastSuccessAt": "2026-12-31T07:23:16.966Z"
+    },
+    "releases": {
+      "source": "TWSE / TPEx",
+      "dataDate": "2026-12-30",
+      "status": "healthy",
+      "missingDatasets": [],
+      "count": 168,
+      "lastSuccessAt": "2026-12-31T07:23:17.523Z"
+    },
+    "disclosures": {
+      "source": "公開資訊觀測站",
+      "dataDate": "2026-12-23",
+      "status": "healthy",
+      "missingDatasets": [],
+      "count": 412,
+      "lastSuccessAt": "2026-12-31T07:23:17.523Z"
+    },
+    "highDividend": {
+      "status": "healthy",
+      "source": "投信持股清單",
+      "dataDate": "2026-12-31",
+      "staleCodes": [],
+      "lastSuccessAt": "2026-12-31T07:23:17.523Z"
+    },
+    "potential": {
+      "status": "healthy",
+      "dataDate": "2026-12-31",
+      "source": "TWSE / TPEx",
+      "cacheHit": false,
+      "fetchedAt": "2026-12-31T07:20:57.321Z",
+      "lastSuccessAt": "2026-12-31T07:23:17.523Z"
     },
     "tdcc": {
       "status": "healthy",
-      "source": "tdcc-open-data"
+      "source": "tdcc-open-data",
+      "lastSuccessAt": "2026-12-31T07:23:17.523Z"
     }
   },
   "generatedAtLocalDate": "2026-12-31",
-  "generatedAtLocalTime": "11:16:50",
+  "generatedAtLocalTime": "15:20:57",
   "dashboardPath": "data/dashboard.json",
   "overlapPath": "data/etf-overlap.json",
   "stockIndexPath": "data/stocks/index.json",
   "stockSearchPath": "data/stocks/search.json",
+  "compactSearchPath": "data/stocks/compact.json",
+  "potentialSummary": {
+    "marketDate": "2026-12-31",
+    "scanned": 1755,
+    "confirmed": 13,
+    "risk": 93
+  },
+  "historyGaps": {
+    "radar": {
+      "missing": [
+        "2026-12-08",
+        "2026-12-09",
+        "2026-12-10",
+        "2026-12-11",
+        "2026-12-14",
+        "2026-12-15",
+        "2026-12-16",
+        "2026-12-17",
+        "2026-12-18",
+        "2026-12-21",
+        "2026-12-22",
+        "2026-12-23",
+        "2026-12-24",
+        "2026-12-28",
+        "2026-12-29",
+        "2026-12-30"
+      ],
+      "consecutiveFrom": "2026-12-31",
+      "total": 40
+    },
+    "themes": {
+      "missing": [
+        "2026-12-08",
+        "2026-12-09",
+        "2026-12-10",
+        "2026-12-11",
+        "2026-12-14",
+        "2026-12-15",
+        "2026-12-16",
+        "2026-12-17",
+        "2026-12-18",
+        "2026-12-21",
+        "2026-12-22",
+        "2026-12-23",
+        "2026-12-24",
+        "2026-12-28",
+        "2026-12-29",
+        "2026-12-30"
+      ],
+      "consecutiveFrom": "2026-12-31",
+      "total": 40
+    }
+  },
   "stockNewsPathTemplate": "data/stocks/news/{code}.json",
   "topicRadarPath": "data/topics/index.json",
   "topicHistoryPath": "data/topics/history.json",
@@ -451,7 +530,7 @@
         "status": "healthy",
         "source": "official-provider",
         "dataDate": "2026-12-30",
-        "fetchedAt": "2026-12-31T03:16:28.698Z"
+        "fetchedAt": "2026-12-31T07:20:26.133Z"
       },
       "nav": 16.98,
       "aum": 14639521094,
@@ -482,7 +561,7 @@
         "status": "healthy",
         "source": "official-provider",
         "dataDate": "2026-12-31",
-        "fetchedAt": "2026-12-31T03:16:29.293Z",
+        "fetchedAt": "2026-12-31T07:20:26.793Z",
         "retrievalTransport": "capital-dated-portfolio"
       },
       "nav": 15.78,
@@ -514,7 +593,7 @@
         "status": "healthy",
         "source": "official-provider",
         "dataDate": "2026-12-31",
-        "fetchedAt": "2026-12-31T03:16:30.039Z"
+        "fetchedAt": "2026-12-31T07:20:27.406Z"
       },
       "nav": 20.4,
       "aum": 246124606419,
@@ -545,7 +624,7 @@
         "status": "healthy",
         "source": "official-provider",
         "dataDate": "2026-12-31",
-        "fetchedAt": "2026-12-31T03:16:30.522Z"
+        "fetchedAt": "2026-12-31T07:20:27.865Z"
       },
       "nav": 7.64,
       "aum": 109544975279,
@@ -576,7 +655,7 @@
         "status": "healthy",
         "source": "official-provider",
         "dataDate": "2026-12-31",
-        "fetchedAt": "2026-12-31T03:16:31.077Z"
+        "fetchedAt": "2026-12-31T07:20:28.586Z"
       },
       "nav": 6.89,
       "aum": 18122263183,
@@ -607,7 +686,7 @@
         "status": "healthy",
         "source": "official-provider",
         "dataDate": "2026-12-30",
-        "fetchedAt": "2026-12-31T03:16:32.245Z",
+        "fetchedAt": "2026-12-31T07:20:29.618Z",
         "retrievalTransport": "pcf"
       },
       "nav": 11.59,
@@ -639,7 +718,7 @@
         "status": "healthy",
         "source": "official-provider",
         "dataDate": "2026-12-31",
-        "fetchedAt": "2026-12-31T03:16:33.959Z"
+        "fetchedAt": "2026-12-31T07:20:31.405Z"
       },
       "nav": 11.97,
       "aum": 8668443736,
@@ -670,7 +749,7 @@
         "status": "healthy",
         "source": "official-provider",
         "dataDate": "2026-12-30",
-        "fetchedAt": "2026-12-31T03:16:34.755Z"
+        "fetchedAt": "2026-12-31T07:20:32.169Z"
       },
       "nav": 16.96,
       "aum": 24729566081,
@@ -701,7 +780,7 @@
         "status": "healthy",
         "source": "official-provider",
         "dataDate": "2026-12-31",
-        "fetchedAt": "2026-12-31T03:16:35.337Z",
+        "fetchedAt": "2026-12-31T07:20:32.782Z",
         "retrievalTransport": "pcf"
       },
       "nav": 13.19,
@@ -733,7 +812,7 @@
         "status": "healthy",
         "source": "official-provider",
         "dataDate": "2026-12-30",
-        "fetchedAt": "2026-12-31T03:16:35.985Z"
+        "fetchedAt": "2026-12-31T07:20:33.424Z"
       },
       "nav": 9.5324,
       "aum": 612256984,
@@ -764,7 +843,7 @@
         "status": "healthy",
         "source": "official-provider",
         "dataDate": "2026-12-30",
-        "fetchedAt": "2026-12-31T03:16:36.506Z"
+        "fetchedAt": "2026-12-31T07:20:34.011Z"
       },
       "nav": 9.8348,
       "aum": 867403776,
@@ -795,7 +874,7 @@
         "status": "healthy",
         "source": "official-provider",
         "dataDate": "2026-12-31",
-        "fetchedAt": "2026-12-31T03:16:36.980Z"
+        "fetchedAt": "2026-12-31T07:20:34.453Z"
       },
       "nav": 16.04325783,
       "aum": 948429273.14,
@@ -826,7 +905,7 @@
         "status": "healthy",
         "source": "official-provider",
         "dataDate": "2026-12-31",
-        "fetchedAt": "2026-12-31T03:16:37.498Z"
+        "fetchedAt": "2026-12-31T07:20:35.050Z"
       },
       "nav": 13.58,
       "aum": 37166240010,
@@ -857,7 +936,7 @@
         "status": "healthy",
         "source": "official-provider",
         "dataDate": "2026-12-30",
-        "fetchedAt": "2026-12-31T03:16:39.473Z",
+        "fetchedAt": "2026-12-31T07:20:35.590Z",
         "retrievalTransport": "fh-assets-xlsx"
       },
       "nav": 11.4,
@@ -883,25 +962,28 @@
       "sourceUrl": "https://www.yuantaetfs.com/product/detail/00990A/ratio",
       "trackingStatus": "已串接",
       "detailAvailability": "full",
-      "disclosureDate": "2026-12-31",
+      "disclosureDate": "2026-12-30",
       "stale": false,
       "sourceHealth": {
         "status": "healthy",
         "source": "official-provider",
-        "dataDate": "2026-12-31",
-        "fetchedAt": "2026-12-31T03:16:42.779Z"
+        "dataDate": "2026-12-30",
+        "fetchedAt": "2026-12-31T07:20:36.067Z",
+        "retrievalTransport": "yuanta-pcf-valuation",
+        "valuationDate": "2026-12-30",
+        "pcfDate": "2027-01-04"
       },
-      "nav": 13.68,
-      "aum": 26862402530,
+      "nav": 13.86,
+      "aum": 27116758593,
       "holdingsCount": 32,
       "trackingMessage": "官方來源每日同步",
       "changeSummary": {
         "comparisonReady": true,
-        "addedCount": 10,
-        "removedCount": 17,
-        "increasedCount": 12,
-        "decreasedCount": 10,
-        "totalChangeCount": 49
+        "addedCount": 0,
+        "removedCount": 0,
+        "increasedCount": 15,
+        "decreasedCount": 13,
+        "totalChangeCount": 28
       }
     },
     {
@@ -920,7 +1002,7 @@
         "status": "healthy",
         "source": "official-provider",
         "dataDate": "2026-12-31",
-        "fetchedAt": "2026-12-31T03:16:43.369Z",
+        "fetchedAt": "2026-12-31T07:20:36.584Z",
         "retrievalTransport": "pcf"
       },
       "nav": 10.97,
@@ -952,7 +1034,7 @@
         "status": "healthy",
         "source": "official-provider",
         "dataDate": "2026-12-31",
-        "fetchedAt": "2026-12-31T03:16:43.873Z",
+        "fetchedAt": "2026-12-31T07:20:37.047Z",
         "retrievalTransport": "capital-dated-portfolio"
       },
       "nav": 11.59,
@@ -984,7 +1066,7 @@
         "status": "healthy",
         "source": "official-provider",
         "dataDate": "2026-12-30",
-        "fetchedAt": "2026-12-31T03:16:44.334Z"
+        "fetchedAt": "2026-12-31T07:20:47.708Z"
       },
       "nav": 11.36,
       "aum": 2489448124,
@@ -1015,7 +1097,7 @@
         "status": "healthy",
         "source": "official-provider",
         "dataDate": "2026-12-30",
-        "fetchedAt": "2026-12-31T03:16:45.618Z",
+        "fetchedAt": "2026-12-31T07:20:49.276Z",
         "retrievalTransport": "pcf"
       },
       "nav": 11.55,
@@ -1047,7 +1129,7 @@
         "status": "healthy",
         "source": "official-provider",
         "dataDate": "2026-12-31",
-        "fetchedAt": "2026-12-31T03:16:47.412Z"
+        "fetchedAt": "2026-12-31T07:20:50.948Z"
       },
       "nav": 8.94,
       "aum": 7012560701,
@@ -1078,19 +1160,19 @@
         "status": "healthy",
         "source": "official-provider",
         "dataDate": "2026-12-30",
-        "fetchedAt": "2026-12-31T03:16:48.280Z"
+        "fetchedAt": "2026-12-31T07:20:54.230Z"
       },
       "nav": 9.5874,
       "aum": null,
-      "holdingsCount": 384,
+      "holdingsCount": 386,
       "trackingMessage": "官方來源每日同步",
       "changeSummary": {
         "comparisonReady": true,
-        "addedCount": 7,
-        "removedCount": 7,
-        "increasedCount": 88,
-        "decreasedCount": 289,
-        "totalChangeCount": 391
+        "addedCount": 8,
+        "removedCount": 6,
+        "increasedCount": 53,
+        "decreasedCount": 325,
+        "totalChangeCount": 392
       }
     },
     {
@@ -1109,7 +1191,7 @@
         "status": "healthy",
         "source": "official-provider",
         "dataDate": "2026-12-30",
-        "fetchedAt": "2026-12-31T03:16:48.720Z",
+        "fetchedAt": "2026-12-31T07:20:55.034Z",
         "retrievalTransport": "product-page"
       },
       "nav": 8.84,
@@ -1141,7 +1223,9 @@
         "status": "healthy",
         "source": "official-provider",
         "dataDate": "2026-12-30",
-        "fetchedAt": "2026-12-31T03:16:49.402Z"
+        "fetchedAt": "2026-12-31T07:20:55.983Z",
+        "retrievalTransport": "cathay-dated-stock-list",
+        "valuationDate": "2026-12-30"
       },
       "nav": 10.71,
       "aum": 26349146887,
@@ -1149,11 +1233,11 @@
       "trackingMessage": "官方來源每日同步",
       "changeSummary": {
         "comparisonReady": true,
-        "addedCount": 11,
-        "removedCount": 9,
-        "increasedCount": 28,
-        "decreasedCount": 14,
-        "totalChangeCount": 62
+        "addedCount": 0,
+        "removedCount": 1,
+        "increasedCount": 25,
+        "decreasedCount": 15,
+        "totalChangeCount": 41
       }
     },
     {
@@ -1172,7 +1256,7 @@
         "status": "healthy",
         "source": "official-provider",
         "dataDate": "2026-12-31",
-        "fetchedAt": "2026-12-31T03:16:49.818Z"
+        "fetchedAt": "2026-12-31T07:20:56.557Z"
       },
       "nav": 11.0190673,
       "aum": 4334845980.48,
@@ -1203,7 +1287,7 @@
         "status": "healthy",
         "source": "official-provider",
         "dataDate": "2026-12-31",
-        "fetchedAt": "2026-12-31T03:16:50.289Z",
+        "fetchedAt": "2026-12-31T07:20:57.008Z",
         "retrievalTransport": "capital-dated-portfolio"
       },
       "nav": 9.46,
@@ -1222,7 +1306,7 @@
   ],
   "latestDisclosureDate": "2026-12-31",
   "connectedCount": 25,
-  "stockDetailCount": 379,
+  "stockDetailCount": 377,
   "pendingEtfs": [],
   "failedEtfs": [],
   "sources": [

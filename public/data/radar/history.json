@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-31T03:16:50.680Z",
+  "generatedAt": "2026-12-31T07:20:57.321Z",
   "marketDate": "2026-12-31",
   "horizons": [
     3,
@@ -6120,20 +6120,20 @@
             "3": {
               "tradingDays": 3,
               "exitDate": "2026-11-20",
-              "exitClose": 34.45000076293945,
-              "returnPercent": -16.887814805936184
+              "exitClose": 49.21428680419922,
+              "returnPercent": 18.731693134376876
             },
             "5": {
               "tradingDays": 5,
               "exitDate": "2026-11-24",
-              "exitClose": 34.150001525878906,
-              "returnPercent": -17.61157653587719
+              "exitClose": 48.78571319580078,
+              "returnPercent": 17.69773991749283
             },
             "10": {
               "tradingDays": 10,
               "exitDate": "2026-12-01",
-              "exitClose": 37.20000076293945,
-              "returnPercent": -10.253315409072496
+              "exitClose": 53.14285659790039,
+              "returnPercent": 28.209545471412273
             }
           }
         }
@@ -6164,18 +6164,18 @@
           "horizons": {
             "3": {
               "sampleCount": 3,
-              "averageReturn": -15.463928771390698,
-              "winRate": 0
+              "averageReturn": -3.5907594579530104,
+              "winRate": 33.33333333333333
             },
             "5": {
               "sampleCount": 3,
-              "averageReturn": -14.395696625542906,
-              "winRate": 0
+              "averageReturn": -2.6259244744195662,
+              "winRate": 33.33333333333333
             },
             "10": {
               "sampleCount": 3,
-              "averageReturn": -6.024049675826561,
-              "winRate": 33.33333333333333
+              "averageReturn": 6.7969039510016955,
+              "winRate": 66.66666666666666
             }
           }
         }
@@ -6286,20 +6286,20 @@
             "3": {
               "tradingDays": 3,
               "exitDate": "2026-11-23",
-              "exitClose": 31.049999237060547,
-              "returnPercent": -26.94117826573989
+              "exitClose": 44.35714340209961,
+              "returnPercent": 4.369749181410846
             },
             "5": {
               "tradingDays": 5,
               "exitDate": "2026-11-25",
-              "exitClose": 31.450000762939453,
-              "returnPercent": -25.999998204848346
+              "exitClose": 44.92856979370117,
+              "returnPercent": 5.714281867532169
             },
             "10": {
               "tradingDays": 10,
               "exitDate": "2026-12-02",
-              "exitClose": 35.349998474121094,
-              "returnPercent": -16.823533002068014
+              "exitClose": 50.5,
+              "returnPercent": 18.823529411764707
             }
           }
         }
@@ -6330,18 +6330,18 @@
           "horizons": {
             "3": {
               "sampleCount": 1,
-              "averageReturn": -26.94117826573989,
-              "winRate": 0
+              "averageReturn": 4.369749181410846,
+              "winRate": 100
             },
             "5": {
               "sampleCount": 1,
-              "averageReturn": -25.999998204848346,
-              "winRate": 0
+              "averageReturn": 5.714281867532169,
+              "winRate": 100
             },
             "10": {
               "sampleCount": 1,
-              "averageReturn": -16.823533002068014,
-              "winRate": 0
+              "averageReturn": 18.823529411764707,
+              "winRate": 100
             }
           }
         }
@@ -8592,15 +8592,15 @@
     },
     {
       "marketDate": "2026-12-31",
-      "generatedAt": "2026-12-31T03:16:50.680Z",
+      "generatedAt": "2026-12-31T07:20:57.321Z",
       "stable": [
         {
           "code": "2330",
           "name": "台積電",
           "label": "偏多焦點",
           "rating": 3,
-          "detail": "黃金交叉｜20 日 -6.71%｜五日籌碼 3,561 張",
-          "entryClose": 2155,
+          "detail": "黃金交叉｜20 日 -6.93%｜五日籌碼 3,561 張",
+          "entryClose": 2150,
           "marketDate": "2026-12-31",
           "horizons": {
             "3": null,
@@ -8613,8 +8613,8 @@
           "name": "創意",
           "label": "偏多焦點",
           "rating": 3,
-          "detail": "黃金交叉｜20 日 +7.99%｜五日籌碼 581 張",
-          "entryClose": 6890,
+          "detail": "黃金交叉｜20 日 +6.74%｜五日籌碼 581 張",
+          "entryClose": 6810,
           "marketDate": "2026-12-31",
           "horizons": {
             "3": null,
@@ -8639,25 +8639,11 @@
           }
         },
         {
-          "code": "5388",
-          "name": "中磊",
-          "label": "量縮價揚",
-          "rating": 4,
-          "detail": "單日 +6.67%｜量能比 5 日 10%｜距 20 日高 0%",
-          "entryClose": 120,
-          "marketDate": "2026-12-31",
-          "horizons": {
-            "3": null,
-            "5": null,
-            "10": null
-          }
-        },
-        {
           "code": "6697",
           "name": "東捷資訊",
           "label": "量縮價揚",
           "rating": 4,
-          "detail": "單日 +9.91%｜量能比 5 日 45%｜距 20 日高 0%",
+          "detail": "單日 +9.91%｜量能比 5 日 47%｜距 20 日高 0%",
           "entryClose": 86.5,
           "marketDate": "2026-12-31",
           "horizons": {
@@ -8667,12 +8653,12 @@
           }
         },
         {
-          "code": "5903",
-          "name": "全家",
-          "label": "盤整待發",
-          "rating": 3,
-          "detail": "30 日區間 5.4%｜離前高 2.4%｜RSI 55.8",
-          "entryClose": 190,
+          "code": "2471",
+          "name": "資通",
+          "label": "量縮價揚",
+          "rating": 4,
+          "detail": "單日 +9.95%｜量能比 5 日 68%｜距 20 日高 0%",
+          "entryClose": 110.5,
           "marketDate": "2026-12-31",
           "horizons": {
             "3": null,
@@ -8685,8 +8671,8 @@
           "name": "世界健身-KY",
           "label": "盤整待發",
           "rating": 3,
-          "detail": "30 日區間 7.4%｜離前高 0.9%｜RSI 58.3",
-          "entryClose": 76.19999694824219,
+          "detail": "30 日區間 7.5%｜離前高 0.3%｜RSI 61.1",
+          "entryClose": 76.8,
           "marketDate": "2026-12-31",
           "horizons": {
             "3": null,
@@ -8695,12 +8681,26 @@
           }
         },
         {
-          "code": "9917",
-          "name": "中保科",
+          "code": "2474",
+          "name": "可成",
           "label": "盤整待發",
           "rating": 3,
-          "detail": "30 日區間 9.4%｜離前高 1.4%｜RSI 61.2",
-          "entryClose": 109,
+          "detail": "30 日區間 10%｜離前高 1%｜RSI 60.1",
+          "entryClose": 206.5,
+          "marketDate": "2026-12-31",
+          "horizons": {
+            "3": null,
+            "5": null,
+            "10": null
+          }
+        },
+        {
+          "code": "5903",
+          "name": "全家",
+          "label": "盤整待發",
+          "rating": 3,
+          "detail": "30 日區間 5.4%｜離前高 1.8%｜RSI 59.1",
+          "entryClose": 191,
           "marketDate": "2026-12-31",
           "horizons": {
             "3": null,
@@ -8751,6 +8751,126 @@
           }
         }
       }
+    }
+  ],
+  "gaps": {
+    "missing": [
+      "2026-12-08",
+      "2026-12-09",
+      "2026-12-10",
+      "2026-12-11",
+      "2026-12-14",
+      "2026-12-15",
+      "2026-12-16",
+      "2026-12-17",
+      "2026-12-18",
+      "2026-12-21",
+      "2026-12-22",
+      "2026-12-23",
+      "2026-12-24",
+      "2026-12-28",
+      "2026-12-29",
+      "2026-12-30"
+    ],
+    "consecutiveFrom": "2026-12-31",
+    "total": 40
+  },
+  "marketSessions": [
+    {
+      "date": "2026-12-08",
+      "index": 38976.81,
+      "shares": 8514500954,
+      "turnover": 629935291773
+    },
+    {
+      "date": "2026-12-09",
+      "index": 38633.29,
+      "shares": 7971122218,
+      "turnover": 566731023392
+    },
+    {
+      "date": "2026-12-10",
+      "index": 38880.12,
+      "shares": 8016369908,
+      "turnover": 606374928547
+    },
+    {
+      "date": "2026-12-11",
+      "index": 36814.39,
+      "shares": 11750564814,
+      "turnover": 619678527784
+    },
+    {
+      "date": "2026-12-14",
+      "index": 37028.17,
+      "shares": 8860997316,
+      "turnover": 639077314929
+    },
+    {
+      "date": "2026-12-15",
+      "index": 36102.06,
+      "shares": 9531846684,
+      "turnover": 628025862366
+    },
+    {
+      "date": "2026-12-16",
+      "index": 36866.52,
+      "shares": 14726584662,
+      "turnover": 895544782252
+    },
+    {
+      "date": "2026-12-17",
+      "index": 38267.23,
+      "shares": 10547114614,
+      "turnover": 764865442642
+    },
+    {
+      "date": "2026-12-18",
+      "index": 38437.38,
+      "shares": 12910292120,
+      "turnover": 1059704025774
+    },
+    {
+      "date": "2026-12-21",
+      "index": 39520.69,
+      "shares": 9893014311,
+      "turnover": 753652950258
+    },
+    {
+      "date": "2026-12-22",
+      "index": 38667.49,
+      "shares": 9861485569,
+      "turnover": 731393447275
+    },
+    {
+      "date": "2026-12-23",
+      "index": 37271.13,
+      "shares": 11690813461,
+      "turnover": 732987265306
+    },
+    {
+      "date": "2026-12-24",
+      "index": 38040.02,
+      "shares": 7991929712,
+      "turnover": 588294518817
+    },
+    {
+      "date": "2026-12-28",
+      "index": 37870.34,
+      "shares": 7871991020,
+      "turnover": 546716153171
+    },
+    {
+      "date": "2026-12-29",
+      "index": 38774.44,
+      "shares": 8125323168,
+      "turnover": 545197991871
+    },
+    {
+      "date": "2026-12-30",
+      "index": 39075.91,
+      "shares": 7072029402,
+      "turnover": 475018850192
     }
   ]
 }
