@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue';
-import { RouterLink } from 'vue-router';
+import { RouterLink, useRoute } from 'vue-router';
 import {
   ArrowRightIcon, ArrowTopRightOnSquareIcon, ArrowTrendingUpIcon, ChartBarIcon,
   ChevronLeftIcon, ChevronRightIcon, ClockIcon, ExclamationTriangleIcon,
@@ -29,7 +29,7 @@ async function loadRadar() {
   loading.value = true;
   error.value = '';
   try {
-    await loadGlobalData();
+    await loadGlobalData('shell');
     const result = await fetchJson(manifest.value?.potentialRadarPath ?? 'data/radar/potential.json');
     if (!Array.isArray(result?.items)) throw new Error('雷達資料格式有誤');
     data.value = result;
@@ -49,9 +49,14 @@ const groups = [
   { key: 'risk', label: '過熱警戒', hint: '須留意的風險訊號', icon: ExclamationTriangleIcon, matches: item => item.risks.length },
 ];
 const categories = computed(() => groups.map(group => ({ ...group, rows: items.value.filter(group.matches) })));
+const route = useRoute();
 const activeKey = ref('');
 const active = computed(() => categories.value.find(group => group.key === activeKey.value));
 const confirmedOnly = ref(false);
+watch(() => route.query.filter, filter => {
+  confirmedOnly.value = filter === 'confirmed';
+  activeKey.value = confirmedOnly.value ? 'breakout' : '';
+}, { immediate: true });
 const hideWarnings = ref(false);
 const confirmed = computed(() => items.value.filter(item => item.confirmed));
 const pool = computed(() => confirmedOnly.value ? confirmed.value : active.value?.rows ?? items.value);
@@ -151,8 +156,10 @@ const recent = computed(() => (backtest.value?.recent ?? [])
   .filter(row => row.key === historyGroup.value?.key)
   .sort((a, b) => Number(hasFiniteNumber(b.return60)) - Number(hasFiniteNumber(a.return60))
     || Number(hasFiniteNumber(b.return20)) - Number(hasFiniteNumber(a.return20))));
+const adjusted = ref(true);
+const stats = computed(() => adjusted.value && historyGroup.value?.adjustedStats ? historyGroup.value.adjustedStats : historyGroup.value?.stats);
 const metrics = [
-  ['meanReturn', '平均報酬'], ['excessReturn', '較大盤（百分點）'], ['winRate', '上漲比例'], ['maxDrawdown', '單筆最深回撤'],
+  ['meanReturn', '平均報酬'], ['excessReturn', '較大盤（百分點）'], ['winRate', '上漲比例'], ['medianDrawdown', '回撤中位數'], ['maxDrawdown', '單筆最深回撤'],
 ];
 
 function volume(value) {
@@ -310,6 +317,7 @@ function resultText(passed) {
           </section>
           <section>
             <h3>研究評分與查證來源</h3>
+            <p v-if="selected.pendingPoints" class="ir-note">待查證 · {{ selected.factors.filter(f => f.points == null).map(f => f.label).join('、') }}。公告標題僅供查證，請核對交易角色與金額。</p>
             <div v-for="factor in selected.factors" :key="factor.key" class="factor">
               <strong>{{ factor.label }}</strong>
               <span>
@@ -364,19 +372,24 @@ function resultText(passed) {
               <strong v-else>等待首次盤後快照</strong>
               · {{ historyGroup.description }}
             </p>
+            <label v-if="historyGroup.adjustedStats" class="ir-check">
+              <input v-model="adjusted" type="checkbox" /> 還原持有期間的除權息
+            </label>
+            <p v-else class="ir-note">目前只提供原始收盤價績效。</p>
+            <p v-if="adjusted && historyGroup.adjustedStats" class="ir-note">績效按官方除權息參考價還原。單筆明細與加權指數仍為原始值，另行分割、減資可能影響結果。</p>
             <table class="ir-table results">
               <thead>
-                <tr><th>觀察期間</th><th v-for="stat in historyGroup.stats" :key="stat.days" class="is-number">{{ stat.days }} 交易日</th></tr>
+                <tr><th>觀察期間</th><th v-for="stat in stats" :key="stat.days" class="is-number">{{ stat.days }} 交易日</th></tr>
               </thead>
               <tbody>
-                <tr><td>有效樣本</td><td v-for="stat in historyGroup.stats" :key="stat.days" class="is-number">{{ formatNumber(stat.count) }} 筆</td></tr>
+                <tr><td>有效樣本</td><td v-for="stat in stats" :key="stat.days" class="is-number">{{ formatNumber(stat.count) }} 筆</td></tr>
                 <tr v-for="[key, label] in metrics" :key="key">
                   <td>{{ label }}</td>
-                  <td v-for="stat in historyGroup.stats" :key="stat.days" class="is-number" :class="key === 'winRate' ? '' : tone(stat[key])">{{ key === 'excessReturn' ? formatPriceDelta(stat[key]) : formatPercent(stat[key]) }}</td>
+                  <td v-for="stat in stats" :key="stat.days" class="is-number" :class="key === 'winRate' ? '' : tone(stat[key])">{{ key === 'excessReturn' ? formatPriceDelta(stat[key]) : formatPercent(stat[key]) }}</td>
                 </tr>
                 <tr>
                   <td>未滿期 / 缺報價</td>
-                  <td v-for="stat in historyGroup.stats" :key="stat.days" class="is-number">{{ formatNumber(stat.pending) }} / {{ formatNumber(stat.missing) }}</td>
+                  <td v-for="stat in stats" :key="stat.days" class="is-number">{{ formatNumber(stat.pending) }} / {{ formatNumber(stat.missing) }}</td>
                 </tr>
               </tbody>
             </table>

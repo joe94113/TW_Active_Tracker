@@ -3,6 +3,9 @@
 const endpoint = 'https://www.capitalfund.com.tw/CFWeb/api/etf/buyback';
 const transport = 'capital-dated-portfolio';
 const funds = {
+  '00919': ['195', '台灣精選高息'],
+  '00927': ['366', '台灣半導體收益'],
+  '00946': ['388', '台灣科技高息成長'],
   '00982A': ['399', '台灣精選強棒'],
   '00992A': ['500', '台灣科技創新'],
   '00997A': ['502', '美國增長'],
@@ -43,6 +46,11 @@ export function parseCapitalPortfolio(payload, code, date) {
   const stockWeight = Number(pcf.totStock);
   if (!complete(holdings, stockWeight)) throw new Error('群益股票明細不完整或權重加總不符');
   return { disclosureDate: date, valuationDate, aum, nav, units, holdings, stockWeight, retrievalTransport: transport };
+}
+
+export function capitalPortfolioUrl(code) {
+  const id = funds[code]?.[0];
+  return id ? 'https://www.capitalfund.com.tw/etf/product/detail/' + id + '/portfolio' : null;
 }
 
 export async function fetchCapitalPortfolio(etf, referenceDate, post, previous = false) {

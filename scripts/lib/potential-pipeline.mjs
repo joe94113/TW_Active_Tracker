@@ -1,3 +1,4 @@
+import { loadAdjustments } from './official-research.mjs';
 import { readFile } from 'node:fs/promises';
 import { updatePotentialContext } from './potential-context.mjs';
 import { buildPotentialRadar } from './potential-radar.mjs';
@@ -15,7 +16,7 @@ export function closedBenchmark(market, cached = []) {
 }
 
 export async function assemblePotentialRadar({
-  cache, context, history, benchmark, stockList, newsList = [], generatedAt,
+  cache, context, history, benchmark, stockList, newsList = [], generatedAt, research = [],
 }) {
   const marketDate = cache.marketDate;
   if (history?.snapshots?.at(-1)?.date > marketDate || context?.marketDate > marketDate) {
@@ -38,9 +39,17 @@ export async function assemblePotentialRadar({
       news: news.get(code), bars,
     };
   });
+  const candidates = new Map();
+  for (const row of research) {
+    if (row.date > marketDate) continue;
+    const perCode = candidates.get(row.code) ?? {};
+    perCode[row.key] ??= row;
+    candidates.set(row.code, perCode);
+  }
+  for (const stock of stocks) stock.releases = candidates.get(stock.code);
   const evidence = JSON.parse(await readFile(new URL('../../config/potential-evidence.json', import.meta.url), 'utf8'));
   const result = buildPotentialRadar({
-    stocks, benchmark, marketDate, generatedAt, context, previous: history, evidence,
+    stocks, benchmark, marketDate, generatedAt, context, previous: history, evidence, adjustments: cache.adjustments,
   });
   if (!result.radar.items.length || result.radar.coverage.scanned < result.radar.coverage.total * 0.7) {
     throw new Error('日線不足，暫不覆蓋上次盤後名單');
@@ -76,7 +85,7 @@ export async function backfillFlows(dates, days, context, loadFlows) {
 // A fresh GitHub Actions checkout carries only the initial seed. Restore the
 // deployed rolling files even on intraday runs so a deploy cannot reset them.
 export async function refreshPotentialRadar({
-  read, write, marketDate, market, benchmark, monthlyRevenueIndex, days, stockList, newsList, generatedAt, loadFlows,
+  read, write, marketDate, market, benchmark, monthlyRevenueIndex, days, stockList, newsList, generatedAt, loadFlows, research, fetchJson,
 }) {
   const readPart = key => read('data/radar/' + paths[key], { remoteTimeoutMs: 18000, remoteAttempts: 1 });
   const previous = {};
@@ -93,7 +102,7 @@ export async function refreshPotentialRadar({
   const taipeiTime = new Date(Date.parse(generatedAt) + 8 * 3600000).toISOString();
   const today = taipeiTime.slice(0, 10);
   const canUpdate = marketDate && benchmark.at(-1)?.date === marketDate &&
-    (marketDate < today && marketDate !== cache?.marketDate ||
+    (marketDate < today && (marketDate !== cache?.marketDate || !cache.adjustments || !previous.radar?.backtest?.groups?.[0]?.adjustedStats) ||
       marketDate === today && taipeiTime.slice(11, 16) >= '14:00') &&
     (!cache?.marketDate || cache.marketDate <= marketDate);
   let bundle;
@@ -104,11 +113,19 @@ export async function refreshPotentialRadar({
         marketDate, tradingDates: dates, existing: cache, monthlyRevenueIndex, generatedAt,
       });
       updated.benchmark = benchmark;
+      if (fetchJson) {
+        try {
+          updated.adjustments = await loadAdjustments(dates[0], marketDate, fetchJson);
+        } catch (error) {
+          if (cache?.adjustments?.start <= dates[0] && cache.adjustments.end === marketDate) updated.adjustments = cache.adjustments;
+          console.warn('[除權息參考價] ' + error.message);
+        }
+      }
       if (!updated.health.twseCount || !updated.health.tpexCount) throw new Error('等待上市與上櫃收盤行情');
       const reports = await backfillFlows(dates, days, context, loadFlows);
       const updatedContext = await updatePotentialContext({ dates, days: reports, existing: context });
       const result = await assemblePotentialRadar({
-        cache: updated, context: updatedContext, history, benchmark, stockList, newsList, generatedAt,
+        cache: updated, context: updatedContext, history, research, benchmark, stockList, newsList, generatedAt,
       });
       bundle = { cache: updated, context: updatedContext, ...result };
     } catch (error) {

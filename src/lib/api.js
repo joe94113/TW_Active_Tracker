@@ -6,10 +6,18 @@ export function canUseRemoteJsonFetch() {
   return String(import.meta.env.VITE_ENABLE_REMOTE_JSON_FETCH ?? '').trim().toLowerCase() === 'true';
 }
 
+let release = '';
+export function setDataVersion(value) { release = value || ''; }
+
+function versionedUrl(path) {
+  const requestUrl = new URL(path.replace(/^\//, ''), window.location.href);
+  if (!release || path.endsWith('manifest.json')) requestUrl.searchParams.set('ts', String(Date.now()));
+  else requestUrl.searchParams.set('v', release);
+  return requestUrl;
+}
+
 export async function fetchJson(path) {
-  const normalized = path.startsWith('/') ? path.slice(1) : path;
-  const requestUrl = new URL(normalized, window.location.href);
-  requestUrl.searchParams.set('ts', Date.now().toString());
+  const requestUrl = versionedUrl(path);
 
   const response = await fetch(requestUrl, {
     headers: {
@@ -25,9 +33,7 @@ export async function fetchJson(path) {
 }
 
 export async function fetchOptionalJson(path) {
-  const normalized = path.startsWith('/') ? path.slice(1) : path;
-  const requestUrl = new URL(normalized, window.location.href);
-  requestUrl.searchParams.set('ts', Date.now().toString());
+  const requestUrl = versionedUrl(path);
 
   const response = await fetch(requestUrl, {
     headers: {

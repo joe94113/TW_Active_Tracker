@@ -8,12 +8,13 @@ function normalizeDate(value) {
 }
 
 function normalizeNumber(value) {
+  if (value == null || value === '') return null;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
 }
 
 function findEntryIndex(rows, marketDate) {
-  return rows.findIndex((row) => row.date >= marketDate);
+  return rows.findIndex((row) => row.date === marketDate);
 }
 
 function computeHorizonPerformance(rows, marketDate, entryClose, existingHorizons = {}) {
@@ -24,7 +25,7 @@ function computeHorizonPerformance(rows, marketDate, entryClose, existingHorizon
   for (const horizon of HORIZONS) {
     const existing = existingHorizons?.[String(horizon)] ?? existingHorizons?.[horizon] ?? null;
 
-    if (entryIndex < 0 || resolvedEntryClose === null) {
+    if (entryIndex < 0 || !(resolvedEntryClose > 0)) {
       output[horizon] = existing ?? null;
       continue;
     }
@@ -79,7 +80,7 @@ function normalizePick(pick, marketDate) {
   return {
     code: String(pick?.code ?? '').trim(),
     name: pick?.stockName ?? pick?.name ?? String(pick?.code ?? '').trim(),
-    entryClose: normalizeNumber(pick?.currentPrice) ?? normalizeNumber(pick?.avgPrice) ?? normalizeNumber(pick?.close),
+    entryClose: normalizeNumber(pick?.currentPrice),
     netLots: normalizeNumber(pick?.netLots),
     performance: normalizeNumber(pick?.performance),
     sourceType: pick?.sourceType ?? null,
@@ -91,14 +92,15 @@ function normalizePick(pick, marketDate) {
 function buildSnapshot(marketDate, generatedAt, brokerRadar) {
   return {
     marketDate,
-    generatedAt,
+    generatedAt: brokerRadar.fetchedAt ?? generatedAt,
+    dailyVersion: brokerRadar.dailyVersion,
     branches: (brokerRadar?.topBranches ?? []).map((branch) => ({
       bno: String(branch?.bno ?? '').trim(),
       name: branch?.name ?? '',
       score: normalizeNumber(branch?.score),
       picks: (branch?.latestBuys ?? [])
         .map((pick) => normalizePick(pick, marketDate))
-        .filter((pick) => pick.code && pick.entryClose !== null)
+        .filter((pick) => pick.code && pick.entryClose > 0 && pick.netLots > 0)
         .slice(0, 5),
     })),
   };
@@ -131,24 +133,27 @@ function summarizeBranches(snapshots = [], pickLimit = 20) {
 
   return [...branchMap.values()]
     .map((branch) => {
-      const recentPicks = branch.picks
-        .sort((left, right) => {
-          const dateCompare = String(right.snapshotDate).localeCompare(String(left.snapshotDate));
-          if (dateCompare !== 0) return dateCompare;
-          return String(left.code).localeCompare(String(right.code));
-        })
-        .slice(0, pickLimit);
-      const summary = summarizePicks(recentPicks);
+      // Each horizon has its own last 20 matured observations. New picks
+      // should not evict older measured returns before reaching their exit day.
+      const horizons = Object.fromEntries(HORIZONS.map(h => {
+        const matured = branch.picks.filter(p => Number.isFinite(p.horizons?.[h]?.returnPercent)).slice(0, pickLimit);
+        return [h, {
+          ...summarizePicks(matured).horizons[h],
+          fromDate: matured.at(-1)?.snapshotDate ?? null,
+          toDate: matured[0]?.snapshotDate ?? null,
+          lastExitDate: matured[0]?.horizons[h]?.exitDate ?? null,
+        }];
+      }));
 
       return {
         bno: branch.bno,
         name: branch.name,
         snapshotCount: branch.marketDates.size,
-        recentPickCount: recentPicks.length,
+        recentPickCount: Math.min(branch.picks.length, pickLimit),
         latestMarketDate: [...branch.marketDates].sort().at(-1) ?? null,
-        horizon3: summary.horizons[3],
-        horizon5: summary.horizons[5],
-        horizon10: summary.horizons[10],
+        horizon3: horizons[3],
+        horizon5: horizons[5],
+        horizon10: horizons[10],
       };
     })
     .sort((left, right) => {
@@ -170,12 +175,14 @@ export function mergeBrokerBranchHistory({
   generatedAt,
   brokerRadar = null,
   detailList = [],
+  days = null,
+  asOf = marketDate,
   limit = 40,
   pickLimit = 20,
 } = {}) {
   const normalizedMarketDate = normalizeDate(marketDate);
 
-  if (!normalizedMarketDate || !brokerRadar) {
+  if (!normalizedMarketDate || !brokerRadar?.dailyVersion || normalizedMarketDate !== brokerRadar.marketDate) {
     return existingHistory ?? { generatedAt: null, marketDate: null, horizons: HORIZONS, snapshots: [], branchSummaries: [] };
   }
 
@@ -183,6 +190,7 @@ export function mergeBrokerBranchHistory({
     .filter((item) => normalizeDate(item?.marketDate))
     .map((item) => ({
       marketDate: item.marketDate,
+      dailyVersion: item.dailyVersion,
       generatedAt: item.generatedAt ?? null,
       branches: (item.branches ?? []).map((branch) => ({
         bno: String(branch?.bno ?? '').trim(),
@@ -209,11 +217,27 @@ export function mergeBrokerBranchHistory({
     snapshots.push(nextSnapshot);
   }
 
-  const historyRowsByCode = createHistoryRowsByCode(detailList);
+  const historyRowsByCode = days ? new Map() : createHistoryRowsByCode(detailList);
+  // Index by market sessions, not just by days on which a stock traded. A
+  // missing exit close cannot be silently moved to the next available price.
+  if (days) {
+    const dates = Object.keys(days).filter(date => normalizeDate(date) && date <= asOf).sort();
+    const codes = new Set(snapshots.filter(s => s.dailyVersion === brokerRadar.dailyVersion)
+      .flatMap(s => s.branches.flatMap(b => b.picks.map(p => p.code))));
+    for (const code of codes) historyRowsByCode.set(code, dates.map(date => ({ date, close: null })));
+    dates.forEach((date, index) => {
+      for (const venue of ['twse', 'tpex']) {
+        for (const row of days[date][venue] ?? []) {
+          const rows = historyRowsByCode.get(row[0]);
+          if (rows && Number.isFinite(row[4]) && row[4] > 0) rows[index].close = row[4];
+        }
+      }
+    });
+  }
   const normalizedSnapshots = snapshots
     .sort((left, right) => left.marketDate.localeCompare(right.marketDate))
     .slice(-limit)
-    .map((snapshot) => ({
+    .map((snapshot) => snapshot.dailyVersion !== brokerRadar.dailyVersion ? snapshot : ({
       ...snapshot,
       branches: (snapshot.branches ?? []).map((branch) => {
         const picks = (branch.picks ?? []).map((pick) => {
@@ -232,11 +256,16 @@ export function mergeBrokerBranchHistory({
       }),
     }));
 
-  const branchSummaries = summarizeBranches(normalizedSnapshots, pickLimit);
+  const verified = normalizedSnapshots.filter(snapshot => snapshot.dailyVersion === brokerRadar.dailyVersion
+    && snapshot.marketDate <= normalizedMarketDate);
+  const branchSummaries = summarizeBranches(verified, pickLimit);
 
   return {
     generatedAt,
     marketDate: normalizedMarketDate,
+    verifiedSnapshotCount: verified.length,
+    verifiedFrom: verified[0]?.marketDate ?? null,
+    asOf,
     horizons: HORIZONS,
     snapshots: normalizedSnapshots,
     branchSummaries,

@@ -1,160 +1,91 @@
-function toNumber(value) {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : null;
-}
-
 function normalizeDate(value) {
-  const text = String(value ?? '').trim().replaceAll('/', '-');
-  return /^\d{4}-\d{2}-\d{2}$/.test(text) ? text : null;
+  const date = String(value ?? '').replaceAll('/', '-');
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date))
+    && new Date(date).toISOString().startsWith(date) ? date : null;
 }
 
-function normalizeYearMonth(value) {
-  const text = String(value ?? '').trim().replaceAll('/', '').replaceAll('-', '');
-  return /^\d{6}$/.test(text) ? text : null;
-}
-
-function shiftMonths(yearMonth, offset) {
-  const normalized = normalizeYearMonth(yearMonth);
-
-  if (!normalized) {
-    return null;
+function estimatedPeriods(detail) {
+  const month = String(detail?.財務資料?.月營收?.資料年月 ?? '').replace(/[-/]/g, '');
+  const income = detail?.財務資料?.綜合損益表;
+  const year = Number(income?.年度);
+  const quarter = Number(income?.季別);
+  const estimates = [];
+  for (let i = 0; i < 8; i++) {
+    if (/^\d{4}(?:0[1-9]|1[0-2])$/.test(month)) {
+      const day = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(4)) - i, 10));
+      const period = new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth() - 1, 1));
+      estimates.push({ kind: 'revenue', period: period.toISOString().slice(0, 7), date: day.toISOString().slice(0, 10) });
+    }
+    if (year >= 1900 && year <= 2100 && [1, 2, 3, 4].includes(quarter)) {
+      const end = new Date(Date.UTC(year, (quarter - i) * 3, 0));
+      const q = (end.getUTCMonth() + 1) / 3;
+      const day = new Date(Date.UTC(end.getUTCFullYear(), q === 4 ? 14 : q * 3 + 1, q === 4 ? 31 : 14));
+      estimates.push({ kind: 'financial', period: end.getUTCFullYear() + '-Q' + q, date: day.toISOString().slice(0, 10) });
+    }
   }
-
-  const year = Number(normalized.slice(0, 4));
-  const monthIndex = Number(normalized.slice(4, 6)) - 1;
-  const date = new Date(Date.UTC(year, monthIndex + offset, 1));
-  return `${date.getUTCFullYear()}${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
+  return estimates;
 }
 
-function buildRevenueEventDate(yearMonth) {
-  const normalized = normalizeYearMonth(yearMonth);
-
-  if (!normalized) {
-    return null;
-  }
-
-  const year = Number(normalized.slice(0, 4));
-  const monthIndex = Number(normalized.slice(4, 6)) - 1;
-  const eventDate = new Date(Date.UTC(year, monthIndex + 1, 10));
-  return eventDate.toISOString().slice(0, 10);
-}
-
-function buildQuarterEventDate(year, quarter) {
-  const normalizedYear = Number(year);
-  const normalizedQuarter = Number(quarter);
-
-  if (!Number.isFinite(normalizedYear) || !Number.isFinite(normalizedQuarter) || normalizedQuarter < 1 || normalizedQuarter > 4) {
-    return null;
-  }
-
-  const monthIndex = normalizedQuarter * 3 + 1;
-  const date = new Date(Date.UTC(normalizedYear, monthIndex, 14));
-  return date.toISOString().slice(0, 10);
-}
-
-function getHistoryRows(detail) {
-  return (detail?.歷史資料 ?? [])
-    .map((row) => ({
-      date: normalizeDate(row?.date),
-      close: toNumber(row?.close),
-    }))
-    .filter((row) => row.date && row.close !== null)
-    .sort((left, right) => left.date.localeCompare(right.date));
-}
-
-function findTradingIndex(rows, date) {
-  return rows.findIndex((row) => row.date >= date);
-}
-
-function summarizeReturns(values) {
-  if (!values.length) {
-    return {
-      sampleCount: 0,
-      averageReturn: null,
-      winRate: null,
-    };
-  }
-
+function summary(samples, days) {
+  const values = samples.map(row => row.horizons[days]?.returnPercent).filter(Number.isFinite);
   return {
     sampleCount: values.length,
-    averageReturn: values.reduce((sum, value) => sum + value, 0) / values.length,
-    winRate: (values.filter((value) => value > 0).length / values.length) * 100,
+    averageReturn: values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null,
+    winRate: values.length ? values.filter(value => value > 0).length / values.length * 100 : null,
   };
 }
 
-function buildEventStats(rows, eventDates, title, note) {
-  const samples = eventDates
-    .map((eventDate) => {
-      const entryIndex = findTradingIndex(rows, eventDate);
-
-      if (entryIndex < 0) {
-        return null;
+function buildEventStats(rows, events, kind, estimated) {
+  const samples = events.filter(event => event.kind === kind && event.date >= rows[0].date && event.date <= rows.at(-1).date)
+    .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8)
+    .map(({ date, time, period, source }) => {
+      // A filing at 20:00 could not have been traded at that day's close.
+      const index = rows.findIndex(row => row.date > date);
+      const entry = rows[index];
+      const horizons = {};
+      for (const days of [3, 5, 10]) {
+        const exit = entry && rows[index + days];
+        horizons[days] = exit ? {
+          exitDate: exit.date,
+          returnPercent: (exit.close / entry.close - 1) * 100,
+        } : null;
       }
-
-      const entryRow = rows[entryIndex];
-      const horizons = [3, 5, 10].reduce((result, horizon) => {
-        const exitRow = rows[entryIndex + horizon];
-        result[horizon] = exitRow
-          ? {
-              exitDate: exitRow.date,
-              returnPercent: ((exitRow.close - entryRow.close) / entryRow.close) * 100,
-            }
-          : null;
-        return result;
-      }, {});
-
-      return {
-        eventDate,
-        tradeDate: entryRow.date,
-        entryClose: entryRow.close,
-        horizons,
-      };
-    })
-    .filter(Boolean);
-
-  if (!samples.length) {
-    return null;
-  }
-
+      return { eventDate: date, time, period, source, tradeDate: entry?.date, entryClose: entry?.close, horizons };
+    });
+  if (!samples.length) return null;
+  const revenue = kind === 'revenue';
   return {
-    key: title,
-    title,
-    note,
+    key: kind + (estimated ? '-estimate' : '-actual'),
+    estimated,
+    title: (revenue ? '月營收' : '財報') + (estimated ? '估算觀察窗' : '實際公告'),
+    note: estimated
+      ? (revenue ? '以次月 10 日估算' : '以 5、8、11 月 14 日及次年 3 月 31 日估算') + '，僅供對照，不代表實際公告日，不列入摘要。'
+      : (revenue ? '採公開資訊觀測站月營收發布或營收重大訊息。' : '採公開資訊觀測站財報發布或董事會通過財報的重大訊息。'),
     sampleCount: samples.length,
-    metrics: {
-      3: summarizeReturns(samples.map((sample) => toNumber(sample.horizons[3]?.returnPercent)).filter((value) => value !== null)),
-      5: summarizeReturns(samples.map((sample) => toNumber(sample.horizons[5]?.returnPercent)).filter((value) => value !== null)),
-      10: summarizeReturns(samples.map((sample) => toNumber(sample.horizons[10]?.returnPercent)).filter((value) => value !== null)),
-    },
-    samples: samples.slice(0, 8),
+    metrics: { 3: summary(samples, 3), 5: summary(samples, 5), 10: summary(samples, 10) },
+    samples,
   };
 }
 
-export function buildStockEventPerformance(detail) {
-  const rows = getHistoryRows(detail);
-
-  if (rows.length < 40) {
-    return [];
+export function buildStockEventPerformance(detail, { disclosures = [], closedDate } = {}) {
+  const cutoff = normalizeDate(closedDate);
+  if (!cutoff) return [];
+  const byDate = new Map();
+  for (const row of detail?.歷史資料 ?? []) {
+    const date = normalizeDate(row.date);
+    const close = Number(row.close);
+    if (date && date <= cutoff && Number.isFinite(close) && close > 0) byDate.set(date, { date, close });
   }
+  const rows = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+  if (!rows.length) return [];
 
-  const monthlyRevenue = detail?.財務資料?.月營收 ?? null;
-  const incomeStatement = detail?.財務資料?.綜合損益表 ?? null;
-  const monthlyYearMonth = normalizeYearMonth(monthlyRevenue?.資料年月);
-  const latestQuarterDate = buildQuarterEventDate(incomeStatement?.年度, incomeStatement?.季別);
-
-  const monthlyEventDates = monthlyYearMonth
-    ? Array.from({ length: 8 }, (_, index) => buildRevenueEventDate(shiftMonths(monthlyYearMonth, -index))).filter(Boolean)
-    : [];
-  const quarterEventDates = latestQuarterDate
-    ? Array.from({ length: 8 }, (_, index) => {
-        const baseDate = new Date(`${latestQuarterDate}T00:00:00Z`);
-        baseDate.setUTCMonth(baseDate.getUTCMonth() - index * 3);
-        return baseDate.toISOString().slice(0, 10);
-      })
-    : [];
-
+  const actual = disclosures.filter(row => normalizeDate(row.date) && row.period);
+  const estimates = estimatedPeriods(detail).filter(event =>
+    !actual.some(row => row.kind === event.kind && row.period === event.period));
   return [
-    buildEventStats(rows, monthlyEventDates, '月營收觀察窗', '以近 8 次月營收固定觀察窗估算，偏向盤後研究用途。'),
-    buildEventStats(rows, quarterEventDates, '財報 / 法說觀察窗', '以近 8 次季度公告窗估算，適合回看事件後 3 / 5 / 10 日反應。'),
+    buildEventStats(rows, actual, 'revenue', false),
+    buildEventStats(rows, actual, 'financial', false),
+    buildEventStats(rows, estimates, 'revenue', true),
+    buildEventStats(rows, estimates, 'financial', true),
   ].filter(Boolean);
 }

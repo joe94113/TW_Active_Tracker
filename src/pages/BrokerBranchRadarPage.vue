@@ -1,610 +1,211 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, shallowRef, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import StatusCard from '../components/StatusCard.vue';
 import { useGlobalData } from '../composables/useGlobalData';
 import { useSeoMeta } from '../composables/useSeoMeta';
 import { fetchJson } from '../lib/api';
-import { formatDate, formatLots, formatNumber, formatPercent } from '../lib/formatters';
+import { formatDate, formatNumber, formatPercent, formatSignedNumber } from '../lib/formatters';
 import { createStockRoute } from '../lib/stockRouting';
 
 const { manifest, dashboard, isLoading, errorMessage, loadGlobalData } = useGlobalData();
-
-const brokerRadar = ref(null);
-const isRadarLoading = ref(false);
-const radarError = ref('');
-const selectedBranchCode = ref('all');
-const historicalOnly = computed(() => {
-  const date = brokerRadar.value?.marketDate;
-  const lastClose = dashboard.value?.市場總覽?.盤後資料日期;
-  return !date || (lastClose ? date < lastClose : brokerRadar.value?.stale) ||
-    brokerRadar.value?.coverage?.qualityGate?.shouldReplaceExisting === false;
-});
-
-const hasData = computed(
-  () =>
-    Boolean(brokerRadar.value) &&
-    Boolean(
-      brokerRadar.value?.recommendedStocks?.length ||
-        brokerRadar.value?.recentBuyFocus?.length ||
-        brokerRadar.value?.recentSellFocus?.length ||
-        brokerRadar.value?.topBranches?.length,
-    ),
-);
-
-const branchOptions = computed(() => {
-  const branches = brokerRadar.value?.topBranches ?? [];
-  return [
-    { bno: 'all', name: '全部分點' },
-    ...branches.map((branch) => ({
-      bno: branch.bno,
-      name: branch.name,
-    })),
-  ];
-});
-
-const selectedBranchDetail = computed(() => {
-  if (selectedBranchCode.value === 'all') return null;
-  return brokerRadar.value?.topBranches?.find((branch) => branch.bno === selectedBranchCode.value) ?? null;
-});
-
-const activeRecommendedStocks = computed(() => {
-  const items = brokerRadar.value?.recommendedStocks ?? [];
-  if (selectedBranchCode.value === 'all') return items;
-  return items.filter((item) => item.branchCodes?.includes(selectedBranchCode.value));
-});
-
-const activeRecentBuyFocus = computed(() => {
-  const items = brokerRadar.value?.recentBuyFocus ?? [];
-  if (selectedBranchCode.value === 'all') return items;
-  return items.filter((item) => item.branchCodes?.includes(selectedBranchCode.value));
-});
-
-const activeRecentSellFocus = computed(() => {
-  const items = brokerRadar.value?.recentSellFocus ?? [];
-  if (selectedBranchCode.value === 'all') return items;
-  return items.filter((item) => item.branchCodes?.includes(selectedBranchCode.value));
-});
-
-const activeTopBranches = computed(() => {
-  const items = brokerRadar.value?.topBranches ?? [];
-  if (selectedBranchCode.value === 'all') return items;
-  return items.filter((item) => item.bno === selectedBranchCode.value);
-});
-
-const activeObservations = computed(() => {
-  if (selectedBranchCode.value === 'all') {
-    return brokerRadar.value?.observations ?? [];
-  }
-
-  const branch = selectedBranchDetail.value;
-  if (!branch) return [];
-
-  return [
-    `${branch.name} 最近偏多 ${formatNumber(branch.latestBuys?.length ?? 0)} 檔、偏空 ${formatNumber(branch.latestSells?.length ?? 0)} 檔。`,
-    `這個分點近期命中 ${formatNumber(branch.candidateHits ?? 0)} 檔候選股，分點分數 ${formatBranchScore(branch.score)}。`,
-    `先看它最近偏多名單，再對照技術面、外資 / 投信與題材有沒有站在同一邊。`,
-  ];
-});
-
-const spotlightCards = computed(() => {
-  const summary = brokerRadar.value?.summary ?? {};
-  const branch = selectedBranchDetail.value;
-  const recommendedCount = activeRecommendedStocks.value.length;
-  const branchCount = activeTopBranches.value.length;
-  const buyCount = activeRecentBuyFocus.value.length;
-  const sellCount = activeRecentSellFocus.value.length;
-  const isAllBranches = selectedBranchCode.value === 'all';
-  const recommendedValue = isAllBranches ? (summary.recommendedCount ?? 0) : recommendedCount;
-  const branchValue = isAllBranches ? (summary.branchCount ?? 0) : branchCount;
-  const buyValue = isAllBranches ? (summary.recentBuyCount ?? 0) : buyCount;
-  const sellValue = isAllBranches ? (summary.recentSellCount ?? 0) : sellCount;
-
-  return [
-    {
-      key: 'recommended',
-      label: '推薦觀察',
-      value: `${formatNumber(recommendedValue)} 檔`,
-      note:
-        isAllBranches
-          ? '先看高勝率分點、技術面和法人面一起偏多的名單。'
-          : `這些是 ${branch?.name ?? '指定分點'} 最近偏多、而且站上條件也不差的股票。`,
-    },
-    {
-      key: 'branches',
-      label: '高勝率分點',
-      value: `${formatNumber(branchValue)} 家`,
-      note:
-        isAllBranches
-          ? '優先看最近在多檔候選股重複出現的分點。'
-          : '切到單一分點時，這裡會只保留該分點的聚焦結果。',
-    },
-    {
-      key: 'buy-focus',
-      label: '偏多聚焦',
-      value: `${formatNumber(buyValue)} 檔`,
-      note:
-        isAllBranches
-          ? '整理最近高勝率分點正在偏多的台股。'
-          : `直接看 ${branch?.name ?? '指定分點'} 最近明顯偏多的台股。`,
-    },
-    {
-      key: 'sell-focus',
-      label: '賣壓觀察',
-      value: `${formatNumber(sellValue)} 檔`,
-      note:
-        isAllBranches
-          ? '用來避開短線被高勝率分點同步調節的股票。'
-          : `如果 ${branch?.name ?? '指定分點'} 最近在調節，這裡會先幫你列出來。`,
-    },
-  ];
-});
-
-const pageSeo = computed(() => ({
-  title: '勝率分點雷達',
-  description: '整理勝率較高的券商分點最近買賣了哪些台股，並直接給出值得觀察的推薦名單。',
-  routePath: '/broker-branches',
-  keywords: ['勝率分點', '券商分點', '分點雷達', '台股分點', '分點買賣超'],
-}));
-
-useSeoMeta(pageSeo);
-
-onMounted(async () => {
-  await loadGlobalData();
-  await loadBrokerRadar();
-});
-
-watch(
-  () => manifest.value?.brokerBranchRadarPath,
-  async () => {
-    await loadBrokerRadar();
-  },
-);
-
-async function loadBrokerRadar() {
-  const dataPath = manifest.value?.brokerBranchRadarPath ?? 'data/radar/broker-branches.json';
-
-  isRadarLoading.value = true;
-  radarError.value = '';
-
-  try {
-    brokerRadar.value = await fetchJson(dataPath);
-    if (
-      selectedBranchCode.value !== 'all' &&
-      !brokerRadar.value?.topBranches?.some((branch) => branch.bno === selectedBranchCode.value)
-    ) {
-      selectedBranchCode.value = 'all';
+const radar = shallowRef(null);
+const loading = ref(true);
+const loadError = ref('');
+const branchCode = ref('all');
+const direction = ref('both');
+const query = ref('');
+const limit = ref(20);
+const horizon = ref(5);
+const branches = computed(() => radar.value?.topBranches ?? []);
+const selected = computed(() => branches.value.find(b => b.bno === branchCode.value));
+const active = computed(() => selected.value ? [selected.value] : branches.value);
+const verified = computed(() => radar.value?.dailyVersion === 'daily-close-v1');
+const date = computed(() => radar.value?.marketDate);
+const lastClose = computed(() => dashboard.value?.市場總覽?.盤後資料日期 ?? radar.value?.sourceHealth?.requestedMarketDate);
+const historical = computed(() => !verified.value || !date.value || date.value !== lastClose.value || radar.value?.stale);
+const history = computed(() => radar.value?.historicalSummary);
+const coverage = computed(() => radar.value?.coverage);
+const rows = computed(() => {
+  const map = new Map();
+  for (const branch of active.value) {
+    for (const trade of branch.recentRows ?? []) {
+      if (verified.value && trade.marketDate !== date.value) continue;
+      if (![trade.netLots, trade.buyLots, trade.sellLots].every(Number.isFinite)) continue;
+      const row = map.get(trade.code) ?? {
+        code: trade.code, name: trade.name ?? trade.stockName, close: verified.value ? trade.currentPrice : null,
+        net: 0, buy: 0, sell: 0, trades: [],
+      };
+      row.net += trade.netLots / 1000;
+      row.buy += trade.buyLots / 1000;
+      row.sell += trade.sellLots / 1000;
+      row.trades.push({ branch, net: trade.netLots / 1000, buy: trade.buyLots / 1000, sell: trade.sellLots / 1000 });
+      map.set(row.code, row);
     }
+  }
+  return [...map.values()].sort((a, b) => Math.abs(b.net) - Math.abs(a.net) || a.code.localeCompare(b.code));
+});
+const filtered = computed(() => rows.value.filter(row =>
+  (direction.value === 'both' || (direction.value === 'buy' ? row.net > 0 : row.net < 0))
+  && (row.code + row.name).includes(query.value.trim()),
+));
+const stats = computed(() => active.value.map(branch => ({
+  branch, result: verified.value ? branch.historicalStats?.['horizon' + horizon.value] : null,
+})).sort((a, b) => {
+  const rate = item => item.result?.sampleCount >= 5 ? item.result.winRate : -1;
+  return rate(b) - rate(a) || (b.result?.sampleCount ?? 0) - (a.result?.sampleCount ?? 0);
+}));
+function taipeiTime(value) {
+  if (!value || Number.isNaN(Date.parse(value))) return '尚無時間';
+  return new Intl.DateTimeFormat('zh-TW', {
+    timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).format(new Date(value));
+}
+
+watch([branchCode, direction, query], () => { limit.value = 20; });
+useSeoMeta(computed(() => ({
+  title: '勝率分點雷達', description: '依交易日核對追蹤分點買賣超、個股收盤價與後續報酬樣本。',
+  routePath: '/broker-branches', keywords: ['勝率分點', '券商分點', '分點雷達', '分點買賣超'],
+})));
+onMounted(async () => {
+  try {
+    await loadGlobalData();
+    radar.value = await fetchJson(manifest.value?.brokerBranchRadarPath ?? 'data/radar/broker-branches.json');
   } catch (error) {
-    brokerRadar.value = null;
-    radarError.value = error instanceof Error ? error.message : '勝率分點雷達載入失敗';
+    loadError.value = error instanceof Error ? error.message : '分點資料載入失敗';
   } finally {
-    isRadarLoading.value = false;
+    loading.value = false;
   }
-}
-
-function getRecommendationTone(item) {
-  if (String(item?.recommendationLabel ?? '').includes('共振')) return 'up';
-  if (String(item?.recommendationLabel ?? '').includes('賣壓')) return 'risk';
-  return 'info';
-}
-
-function getSignalTone(item) {
-  if (item?.topSignalTone === 'up') return 'up';
-  if (item?.topSignalTone === 'down') return 'warning';
-  return 'info';
-}
-
-function formatTargetPrice(item) {
-  if (item?.foreignTargetPrice === null || item?.foreignTargetPrice === undefined) {
-    return '暫無';
-  }
-
-  const premium =
-    item.foreignTargetPricePremium === null || item.foreignTargetPricePremium === undefined
-      ? ''
-      : ` / ${formatPercent(item.foreignTargetPricePremium)}`;
-  const broker = item.foreignTargetBroker ? ` / ${item.foreignTargetBroker}` : '';
-
-  return `${formatNumber(item.foreignTargetPrice)}${premium}${broker}`;
-}
-
-function formatBranchScore(value) {
-  return `${formatNumber(value)} 分`;
-}
-
-function formatBranchReplayWinRate(stats) {
-  const value = stats?.horizon5?.winRate;
-  return value === null || value === undefined ? '樣本累積中' : formatPercent(value);
-}
-
-function formatBranchReplayAverage(stats) {
-  const value = stats?.horizon5?.averageReturn;
-  return value === null || value === undefined ? '樣本累積中' : formatPercent(value);
-}
-
-function formatBranchReplaySamples(stats) {
-  const value = stats?.horizon5?.sampleCount ?? 0;
-  return value ? `${formatNumber(value)} 筆` : '樣本累積中';
-}
-
-function getCoverageText(item) {
-  const names = (item?.branchNames ?? []).slice(0, 3).join('、');
-  return item?.branchCount ? `${formatNumber(item.branchCount)} 家分點：${names}` : '分點資料整理中';
-}
+});
 </script>
 
 <template>
   <section class="page-shell broker-radar-page">
-    <StatusCard
-      :is-loading="isLoading || isRadarLoading"
-      :error-message="radarError || errorMessage"
-      :has-data="hasData"
-      empty-message="勝率分點雷達資料尚未整理完成。"
-    />
-
-    <template v-if="hasData">
+    <StatusCard :is-loading="isLoading || loading" :error-message="loadError || errorMessage"
+      :has-data="branches.length > 0" empty-message="分點交易資料尚未公布，待來源更新後再核對。" />
+    <template v-if="branches.length">
       <section class="panel compact-page-heading broker-radar-heading">
         <div>
           <h1>勝率分點</h1>
-          <p v-if="historicalOnly" role="status">分點資料尚未更新完整。以下僅供回顧 {{ formatDate(brokerRadar.marketDate) }} 的交易，當日股價與買賣超可能已經改變。</p>
-          <p v-else>資料日 {{ formatDate(brokerRadar.marketDate) }}，先看推薦股票，再挑想追蹤的分點。</p>
+          <p v-if="!verified" role="status">舊版歷史紀錄，原快照日期 {{ formatDate(date) }}。單日交易日期未核實，暫不計算勝率。</p>
+          <p v-else-if="historical" role="status">最近收盤日 {{ formatDate(lastClose) }} 的分點資料待補。以下為 {{ formatDate(date) }} 的交易。</p>
+          <p v-else>分點交易與收盤價均採 {{ formatDate(date) }} 的資料。</p>
+          <p v-if="verified" class="muted">最近擷取 {{ taipeiTime(radar.fetchedAt) }}（台北時間）{{ radar.sourceHealth?.cacheHit ? ' · 沿用快取' : '' }}</p>
         </div>
-        <div v-if="historicalOnly" class="compact-page-summary">
-          <strong>歷史資料</strong>
-          <span>暫停顯示最新推薦</span>
-        </div>
-        <div v-else class="compact-page-summary">
-          <strong>{{ formatNumber(activeRecommendedStocks.length) }} 檔推薦</strong>
-          <span>分點偏多、趨勢與法人條件較完整。</span>
+        <div class="compact-page-summary">
+          <strong>{{ historical ? '歷史資料' : '盤後資料' }} · {{ formatDate(date) }}</strong>
+          <span>{{ branches.length }} {{ coverage?.trackedBranches ? '/ ' + coverage.trackedBranches : '' }} 家分點 · {{ formatNumber(radar.summary?.stockCoverageCount) }} 檔股票</span>
         </div>
       </section>
 
       <section class="panel broker-branch-filter-panel">
         <div class="broker-branch-filter-copy">
-          <h2 class="panel-title">聚焦指定分點</h2>
-          <p class="panel-subtitle">想直接看富邦-仁愛、凱基-台北或摩根大通最近在做什麼，可以先從這裡切。</p>
+          <h2 class="panel-title">查詢分點買賣</h2>
+          <p class="branch-note">合計只涵蓋本頁有資料的分點。切換分點可查看該家交易與歷史表現。</p>
+          <p v-if="coverage?.trackedBranches > branches.length" role="status">仍有 {{ coverage.trackedBranches - branches.length }} 家未取得同日資料，已排除。</p>
+          <a v-if="selected && verified" :href="selected.sourceUrl" class="code-link" target="_blank" rel="noreferrer">{{ selected.name }} · 查看交易日原表 ↗</a>
         </div>
-
         <div class="broker-branch-filter-controls">
           <label class="broker-branch-filter-select">
-            <span>目前聚焦</span>
-            <select v-model="selectedBranchCode">
-              <option v-for="branch in branchOptions" :key="`branch-option-${branch.bno}`" :value="branch.bno">
-                {{ branch.name }}
-              </option>
+            <span>追蹤分點</span>
+            <select v-model="branchCode">
+              <option value="all">全部分點合計</option>
+              <option v-for="branch in branches" :key="branch.bno" :value="branch.bno">{{ branch.name }} · {{ branch.bno }}</option>
             </select>
           </label>
+          <input v-model.trim="query" class="branch-search" type="search" autocomplete="off" placeholder="搜尋股票代號或名稱" aria-label="搜尋股票代號或名稱" />
+        </div>
+      </section>
 
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">{{ selected?.name ?? '追蹤分點合計' }} · {{ verified ? '單日買賣超' : '歷史買賣紀錄' }}</h2>
+            <p class="branch-note">{{ formatDate(date) }} · {{ formatNumber(filtered.length) }} 檔，依淨張數絕對值排序。{{ selected ? '' : '展開分點數可核對明細。' }}</p>
+          </div>
           <div class="broker-branch-chip-row">
-            <button
-              v-for="branch in branchOptions.slice(0, 7)"
-              :key="`branch-chip-${branch.bno}`"
-              type="button"
-              class="broker-branch-chip"
-              :class="{ 'is-active': selectedBranchCode === branch.bno }"
-              @click="selectedBranchCode = branch.bno"
-            >
-              {{ branch.name }}
-            </button>
+            <button v-for="(label, key) in { both: '全部', buy: '買超', sell: '賣超' }" :key="key"
+              type="button" class="broker-branch-chip" :class="{ 'is-active': direction === key }" :aria-pressed="direction === key"
+              @click="direction = key">{{ label }}</button>
           </div>
         </div>
-      </section>
 
-      <section class="broker-radar-layout">
-        <div class="broker-radar-main">
-          <article class="panel">
-            <div class="panel-header">
-              <div>
-                <h2 class="panel-title">{{ historicalOnly ? '歷史觀察名單' : '推薦可觀察' }}</h2>
-                <p v-if="historicalOnly" class="panel-subtitle">資料日 {{ formatDate(brokerRadar.marketDate) }}。點選個股可查詢更新的行情。</p>
-                <p v-else class="panel-subtitle">先看分點偏多、技術面不差、法人也有跟上的名單，這些比較接近你隔日真的會拿來追蹤的股票。</p>
-              </div>
-              <span class="meta-chip">{{ formatNumber(activeRecommendedStocks.length) }} 檔</span>
-            </div>
-
-            <div class="broker-recommendation-grid">
-              <RouterLink
-                v-for="item in activeRecommendedStocks"
-                :key="`recommend-${item.code}`"
-                :to="createStockRoute(item.code)"
-                class="broker-stock-card"
-                :class="`is-${getRecommendationTone(item)}`"
-              >
-                <div class="broker-stock-head">
-                  <div>
-                    <strong>{{ item.code }} {{ item.name }}</strong>
-                    <p class="muted">{{ item.industryName || item.themeTitle || '台股個股' }}</p>
-                  </div>
-                  <div class="broker-stock-price">
-                    <strong>{{ formatNumber(item.close) }}</strong>
-                    <span :class="{ 'text-up': (item.changePercent ?? 0) > 0, 'text-down': (item.changePercent ?? 0) < 0 }">
-                      {{ formatPercent(item.changePercent) }}
-                    </span>
-                  </div>
-                </div>
-
-                <div class="entry-warning-chip-row">
-                  <span class="status-badge" :class="`is-${getRecommendationTone(item)}`">{{ item.recommendationLabel }}</span>
-                  <span v-if="item.topSignalTitle" class="status-badge" :class="`is-${getSignalTone(item)}`">{{ item.topSignalTitle }}</span>
-                </div>
-
-                <p class="broker-stock-note">{{ item.recommendationNote }}</p>
-                <p class="broker-stock-note is-muted">{{ getCoverageText(item) }}</p>
-
-                <div class="broker-stock-metrics">
-                  <div>
-                    <span>20 日</span>
-                    <strong :class="{ 'text-up': (item.return20 ?? 0) > 0, 'text-down': (item.return20 ?? 0) < 0 }">
-                      {{ formatPercent(item.return20) }}
-                    </strong>
-                  </div>
-                  <div>
-                    <span>外資 5 日</span>
-                    <strong>{{ formatLots(item.foreign5Day) }}</strong>
-                  </div>
-                  <div>
-                    <span>投信 5 日</span>
-                    <strong>{{ formatLots(item.investmentTrust5Day) }}</strong>
-                  </div>
-                  <div>
-                    <span>分點均績效</span>
-                    <strong>{{ formatPercent(item.avgBranchPerformance) }}</strong>
-                  </div>
-                  <div class="is-wide">
-                    <span>外資目標價</span>
-                    <strong>{{ formatTargetPrice(item) }}</strong>
-                  </div>
-                </div>
-
-                <div v-if="item.drivers?.length" class="tag-row">
-                  <span v-for="driver in item.drivers.slice(0, 4)" :key="`${item.code}-${driver}`" class="keyword-pill">
-                    {{ driver }}
-                  </span>
-                </div>
-              </RouterLink>
-            </div>
-          </article>
-
-          <section class="dual-grid broker-radar-focus-grid">
-            <article class="panel">
-              <div class="panel-header">
-                <div>
-                  <h2 class="panel-title">高勝率分點最近偏多</h2>
-                  <p class="panel-subtitle">如果你想知道最近分點資金正在卡位什麼，先從這裡看會比較快。</p>
-                </div>
-              </div>
-
-              <div class="table-wrap">
-                <table class="data-table">
-                  <thead>
-                    <tr>
-                      <th>股票</th>
-                      <th>分點覆蓋</th>
-                      <th>買賣超</th>
-                      <th>20 日</th>
-                      <th>外資 / 投信</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="item in activeRecentBuyFocus" :key="`buy-${item.code}`">
-                      <td>
-                        <RouterLink class="code-link" :to="createStockRoute(item.code)">{{ item.code }}</RouterLink>
-                        <div class="muted">{{ item.name }}</div>
-                      </td>
-                      <td>
-                        <strong>{{ formatNumber(item.branchCount) }} 家</strong>
-                        <div class="muted">{{ item.branchNames.slice(0, 2).join('、') || '分點整理中' }}</div>
-                      </td>
-                      <td>
-                        <strong>{{ formatLots(item.netLotsTotal) }}</strong>
-                        <div class="muted">買 {{ formatLots(item.buyLotsTotal) }} / 賣 {{ formatLots(item.sellLotsTotal) }}</div>
-                      </td>
-                      <td :class="{ 'text-up': (item.return20 ?? 0) > 0, 'text-down': (item.return20 ?? 0) < 0 }">
-                        {{ formatPercent(item.return20) }}
-                      </td>
-                      <td class="muted">
-                        外 {{ formatLots(item.foreign5Day) }} / 投 {{ formatLots(item.investmentTrust5Day) }}
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </article>
-
-            <article class="panel">
-              <div class="panel-header">
-                <div>
-                  <h2 class="panel-title">高勝率分點最近偏空</h2>
-                  <p class="panel-subtitle">用來避開短線容易被分點同步調節的股票，或先觀察支撐是不是守得住。</p>
-                </div>
-              </div>
-
-              <div class="table-wrap">
-                <table class="data-table">
-                  <thead>
-                    <tr>
-                      <th>股票</th>
-                      <th>分點覆蓋</th>
-                      <th>買賣超</th>
-                      <th>20 日</th>
-                      <th>觀察</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="item in activeRecentSellFocus" :key="`sell-${item.code}`">
-                      <td>
-                        <RouterLink class="code-link" :to="createStockRoute(item.code)">{{ item.code }}</RouterLink>
-                        <div class="muted">{{ item.name }}</div>
-                      </td>
-                      <td>
-                        <strong>{{ formatNumber(item.branchCount) }} 家</strong>
-                        <div class="muted">{{ item.branchNames.slice(0, 2).join('、') || '分點整理中' }}</div>
-                      </td>
-                      <td>
-                        <strong class="text-down">{{ formatLots(item.netLotsTotal) }}</strong>
-                        <div class="muted">買 {{ formatLots(item.buyLotsTotal) }} / 賣 {{ formatLots(item.sellLotsTotal) }}</div>
-                      </td>
-                      <td :class="{ 'text-up': (item.return20 ?? 0) > 0, 'text-down': (item.return20 ?? 0) < 0 }">
-                        {{ formatPercent(item.return20) }}
-                      </td>
-                      <td>
-                        <span class="status-badge" :class="`is-${getRecommendationTone(item)}`">{{ item.recommendationLabel }}</span>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </article>
-          </section>
-
-          <article class="panel">
-            <div class="panel-header">
-              <div>
-                <h2 class="panel-title">高勝率分點排行榜</h2>
-                <p class="panel-subtitle">不是只看哪家分點買最多，而是優先看近期在多檔候選股都做得不錯、而且最近還有動作的分點。</p>
-              </div>
-            </div>
-
-            <div class="broker-branch-grid">
-              <article v-for="branch in activeTopBranches" :key="branch.bno" class="broker-branch-card">
-                <div class="broker-branch-head">
-                  <div>
-                    <strong>{{ branch.name }}</strong>
-                    <p class="muted">候選股命中 {{ formatNumber(branch.candidateHits) }} 檔 / 分點分數 {{ formatBranchScore(branch.score) }}</p>
-                    <p v-if="branch.historicalStats" class="muted">
-                      近 {{ formatNumber(branch.historicalStats.recentPickCount ?? 0) }} 次偏多回看 · 5 日勝率
-                      {{ formatBranchReplayWinRate(branch.historicalStats) }} · 平均
-                      {{ formatBranchReplayAverage(branch.historicalStats) }}
-                    </p>
-                  </div>
-                  <a class="ghost-button" :href="branch.sourceUrl" target="_blank" rel="noreferrer">查看分點</a>
-                </div>
-
-                <div class="broker-branch-metrics">
-                  <div>
-                    <span>平均績效</span>
-                    <strong :class="{ 'text-up': (branch.avgPerformance ?? 0) > 0, 'text-down': (branch.avgPerformance ?? 0) < 0 }">
-                      {{ formatPercent(branch.avgPerformance) }}
-                    </strong>
-                  </div>
-                  <div>
-                    <span>平均買賣超</span>
-                    <strong>{{ formatLots(branch.avgNetLots) }}</strong>
-                  </div>
-                  <div>
-                    <span>近期偏多</span>
-                    <strong>{{ formatNumber(branch.latestBuys.length) }} 檔</strong>
-                  </div>
-                  <div>
-                    <span>近期偏空</span>
-                    <strong>{{ formatNumber(branch.latestSells.length) }} 檔</strong>
-                  </div>
-                  <div>
-                    <span>近 20 次勝率</span>
-                    <strong>{{ formatBranchReplayWinRate(branch.historicalStats) }}</strong>
-                  </div>
-                  <div>
-                    <span>平均 5 日</span>
-                    <strong :class="{ 'text-up': (branch.historicalStats?.horizon5?.averageReturn ?? 0) > 0, 'text-down': (branch.historicalStats?.horizon5?.averageReturn ?? 0) < 0 }">
-                      {{ formatBranchReplayAverage(branch.historicalStats) }}
-                    </strong>
-                  </div>
-                </div>
-
-                <div class="broker-branch-columns">
-                  <div class="broker-branch-column">
-                    <h3>最近偏多</h3>
-                    <div v-if="branch.latestBuys.length" class="broker-mini-list">
-                      <RouterLink
-                        v-for="stock in branch.latestBuys"
-                        :key="`${branch.bno}-buy-${stock.code}`"
-                        :to="createStockRoute(stock.code)"
-                        class="broker-mini-item"
-                      >
-                        <div>
-                          <strong>{{ stock.code }} {{ stock.stockName }}</strong>
-                          <p class="muted">買賣超 {{ formatLots(stock.netLots) }} / 績效 {{ formatPercent(stock.performance) }}</p>
-                        </div>
-                        <span>{{ formatNumber(stock.currentPrice) }}</span>
-                      </RouterLink>
+        <div v-if="filtered.length" class="table-wrap">
+          <table class="data-table branch-table">
+            <thead>
+              <tr><th>股票</th><th>買賣超（張）</th><th v-if="verified">同日收盤</th><th>買進（張）</th><th>賣出（張）</th><th v-if="!selected">分點明細</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in filtered.slice(0, limit)" :key="branchCode + row.code">
+                <td><RouterLink :to="createStockRoute(row.code)" class="code-link">{{ row.code }} {{ row.name }}</RouterLink></td>
+                <td><strong :class="{ 'text-up': row.net > 0, 'text-down': row.net < 0 }">{{ formatSignedNumber(row.net) }}</strong></td>
+                <td v-if="verified">{{ row.close == null ? '待補' : formatNumber(row.close) }}</td>
+                <td>{{ formatNumber(row.buy) }}</td><td>{{ formatNumber(row.sell) }}</td>
+                <td v-if="!selected">
+                  <details>
+                    <summary>{{ row.trades.length }} 家</summary>
+                    <div v-for="trade in row.trades" :key="trade.branch.bno" class="trade-detail">
+                      <button type="button" class="code-link" @click="branchCode = trade.branch.bno">{{ trade.branch.name }}</button>
+                      <span>買 {{ formatNumber(trade.buy) }} · 賣 {{ formatNumber(trade.sell) }} · 淨 {{ formatSignedNumber(trade.net) }}</span>
                     </div>
-                    <p v-else class="muted">這個分點目前沒有明顯偏多的台股名單。</p>
-                  </div>
-
-                  <div class="broker-branch-column">
-                    <h3>最近偏空</h3>
-                    <div v-if="branch.latestSells.length" class="broker-mini-list">
-                      <RouterLink
-                        v-for="stock in branch.latestSells"
-                        :key="`${branch.bno}-sell-${stock.code}`"
-                        :to="createStockRoute(stock.code)"
-                        class="broker-mini-item"
-                      >
-                        <div>
-                          <strong>{{ stock.code }} {{ stock.stockName }}</strong>
-                          <p class="muted">買賣超 {{ formatLots(stock.netLots) }} / 績效 {{ formatPercent(stock.performance) }}</p>
-                        </div>
-                        <span>{{ formatNumber(stock.currentPrice) }}</span>
-                      </RouterLink>
-                    </div>
-                    <p v-else class="muted">這個分點近期沒有明顯偏空的台股名單。</p>
-                  </div>
-                </div>
-              </article>
-            </div>
-          </article>
+                  </details>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
+        <p v-else role="status">沒有符合條件的交易。</p>
+        <button v-if="filtered.length > limit" class="ghost-button more-trades" type="button" @click="limit += 30">顯示更多交易</button>
+        <p class="branch-note">分點來源為 HiStock。買進、賣出和淨張數各自四捨五入，單一分點可能相差一張。<template v-if="verified">收盤價採證交所與櫃買中心同日行情，查無價格時保留交易並排除該筆績效。</template></p>
+      </article>
 
-        <aside class="broker-radar-sidebar">
-          <article class="panel broker-radar-sidebar-card">
-            <div class="panel-header">
-              <div>
-                <h2 class="panel-title">怎麼用這頁</h2>
-                <p class="panel-subtitle">先看推薦，再看分點最近偏多 / 偏空，最後確認是不是和技術面、法人面一起站在同一邊。</p>
-              </div>
-            </div>
-            <ol class="theme-playbook-list">
-              <li>先用上方切換你想看的分點，像富邦-仁愛或凱基-台北。</li>
-              <li>先看推薦可觀察，挑分點偏多又沒有太熱的股票。</li>
-              <li>再看偏多表裡有沒有同時出現外資或投信偏多。</li>
-              <li>偏空表則主要拿來避開追價，或等支撐明確後再看。</li>
-            </ol>
-          </article>
-
-          <article class="panel broker-radar-sidebar-card">
-            <div class="panel-header">
-              <div>
-                <h2 class="panel-title">資料範圍</h2>
-                <p class="panel-subtitle">先從站內候選股找出值得追蹤的股票，再回頭檢查高勝率分點最近是不是也在同一邊。</p>
-              </div>
-            </div>
-
-            <div class="footer-stat-list">
-              <div class="footer-stat">
-                <span>候選股</span>
-                <strong>{{ formatNumber(brokerRadar.summary?.candidateStockCount ?? 0) }} 檔</strong>
-              </div>
-              <div class="footer-stat">
-                <span>成功覆蓋</span>
-                <strong>{{ formatNumber(brokerRadar.summary?.stockCoverageCount ?? 0) }} 檔</strong>
-              </div>
-              <div class="footer-stat">
-                <span>資料日期</span>
-                <strong>{{ formatDate(brokerRadar.marketDate) }}</strong>
-              </div>
-              <div class="footer-stat">
-                <span>目前聚焦</span>
-                <strong>{{ selectedBranchDetail?.name ?? '全部分點' }}</strong>
-              </div>
-            </div>
-
-            <p class="footer-note">
-              分點資料適合拿來補強決策，不建議單看分點就直接追價。最好還是搭配題材、技術面和風險控管一起看。
-            </p>
-          </article>
-        </aside>
-      </section>
+      <article v-if="verified" class="panel" id="branch-history">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">歷史勝率與平均報酬</h2>
+            <p class="branch-note">已核實 {{ history?.snapshotCount ?? 0 }} 個分點交易日，行情計至 {{ formatDate(history?.asOf) }}。</p>
+          </div>
+          <div class="broker-branch-chip-row">
+            <button v-for="days in [3, 5, 10]" :key="days" type="button" class="broker-branch-chip"
+              :class="{ 'is-active': horizon === days }" :aria-pressed="horizon === days" @click="horizon = days">{{ days }} 日</button>
+          </div>
+        </div>
+        <p class="branch-note">取各分點每天淨買超前五檔，從當日收盤算至第 {{ horizon }} 個交易日收盤。以最近 20 筆到期樣本中報酬為正的比例計算勝率，未滿 5 筆暫不顯示百分比。</p>
+        <div class="table-wrap">
+          <table class="data-table branch-table">
+            <thead><tr><th>分點</th><th>{{ horizon }} 日勝率</th><th>平均報酬</th><th>到期樣本</th><th>樣本交易日</th><th>核對買賣</th></tr></thead>
+            <tbody>
+              <tr v-for="{ branch, result } in stats" :key="branch.bno">
+                <td><button type="button" class="code-link" @click="branchCode = branch.bno">{{ branch.name }}</button></td>
+                <td>{{ result?.sampleCount >= 5 ? formatPercent(result.winRate) : '樣本累積中' }}</td>
+                <td>{{ result?.sampleCount >= 5 ? formatPercent(result.averageReturn) : '—' }}</td>
+                <td>{{ result?.sampleCount ?? 0 }} 筆</td>
+                <td>{{ result?.fromDate ?? '—' }}{{ result?.toDate !== result?.fromDate ? ' 至 ' + result.toDate : '' }}</td>
+                <td><a :href="branch.sourceUrl" class="code-link" target="_blank" rel="noreferrer">{{ formatDate(branch.marketDate) }} 原表 ↗</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="branch-note">報酬為未還原收盤價的變化，未計股息、稅費與成交成本。樣本反映個股後續走勢，無法推算券商或客戶的實際損益。</p>
+      </article>
     </template>
   </section>
 </template>
+
+<style scoped>
+.broker-radar-page > *, .broker-branch-filter-controls { min-width: 0; }
+.branch-search {
+  width: 100%; min-height: 2.8rem; box-sizing: border-box; padding: 0 .95rem; border-radius: 16px;
+  border: 1px solid rgba(113, 142, 166, .38); font: inherit; color: inherit; background: transparent;
+}
+.branch-table { font-variant-numeric: tabular-nums; }
+.branch-table td { vertical-align: top; }
+.branch-table button { cursor: pointer; background: none; border: 0; padding: 0; font: inherit; font-weight: 700; }
+.branch-table summary { cursor: pointer; }
+.trade-detail { display: grid; gap: .2rem; padding: .55rem 0; justify-items: start; white-space: nowrap; }
+.more-trades { margin-top: 1rem; }
+.branch-note { color: #486178; font-size: .87rem; line-height: 1.6; margin: .5rem 0; }
+html[data-theme="dark"] .branch-note { color: #b3ccdc; }
+.branch-table th { white-space: nowrap; }
+</style>

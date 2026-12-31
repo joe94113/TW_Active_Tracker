@@ -251,6 +251,7 @@ function matchingReasons(row) {
       <header class="ir-page-heading scanner-heading">
         <div>
           <h1>條件掃描</h1>
+          <p v-if="stockList.length" class="ir-note">完整追蹤 {{ stockList.length }} 檔 · 股票索引 {{ stockSearchList.length.toLocaleString() }} 檔。缺少所選條件資料者不列入該項比較。</p>
           <p>先選你今天想找的股票，再查看入選原因與風險。</p>
         </div>
         <div class="scanner-heading-meta">

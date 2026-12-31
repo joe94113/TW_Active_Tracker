@@ -39,7 +39,7 @@ function buildTrendTone(delta) {
 }
 
 export function buildThemeHistoryOverview(history, currentTopics = [], windows = [5, 10, 20]) {
-  const snapshots = normalizeSnapshots(history);
+  const snapshots = normalizeSnapshots(history).filter(item => !history?.gaps?.consecutiveFrom || item.marketDate >= history.gaps.consecutiveFrom);
   const latestSnapshot = snapshots.at(-1) ?? null;
   const snapshotCount = snapshots.length;
 

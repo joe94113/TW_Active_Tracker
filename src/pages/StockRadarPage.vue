@@ -482,9 +482,10 @@ function getReplayMetricClass(value) {
                 <h2 class="panel-title">歷史表現</h2>
                 <p class="panel-subtitle">每天盤後把穩健型 / 積極型存一份，再回看 3 / 5 / 10 個交易日表現，確認哪套規則更適合目前盤勢。</p>
               </div>
-              <span class="meta-chip">近 {{ formatNumber(replayOverview.snapshotCount, 0) }} 日</span>
+              <span class="meta-chip">{{ formatNumber(replayOverview.snapshotCount, 0) }} 份紀錄</span>
             </div>
 
+            <p v-if="replayHistory?.gaps?.missing?.length" class="ir-data-note is-warning">缺少 {{ replayHistory.gaps.missing.length }} 個交易日的原始排行，最近連續紀錄從 {{ replayHistory.gaps.consecutiveFrom }} 起。績效只統計有留存的訊號。</p>
             <div v-if="replayOverview.snapshotCount" class="replay-overview-grid">
               <button
                 v-for="horizon in [3, 5, 10]"

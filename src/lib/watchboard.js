@@ -3,17 +3,21 @@ function toNumber(value) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-function pickValue(primary, fallback) {
-  return primary ?? fallback ?? null;
+export function priceLabel(priceDate, closedDate) {
+  if (!priceDate || !closedDate) return '參考價';
+  return priceDate > closedDate ? '盤中價' : '收盤價';
 }
 
-export function buildFavoriteWatchboard(favorites = [], snapshotMap = new Map()) {
+export function buildFavoriteWatchboard(favorites = [], snapshotMap = new Map(), closedDate) {
   const rows = favorites.map((item) => {
-    const snapshot = snapshotMap.get(String(item?.code ?? '').trim().toUpperCase()) ?? null;
-    const close = pickValue(snapshot?.lastPrice, item?.close);
-    const change = pickValue(snapshot?.change, item?.change);
-    const changePercent = pickValue(snapshot?.changePercent, item?.changePercent);
-    const volume = pickValue(snapshot?.volume, item?.volume);
+    const candidate = snapshotMap.get(String(item?.code ?? '').trim().toUpperCase());
+    const snapshot = candidate?.lastPrice > 0 && candidate.marketDate && candidate.marketDate >= (item.priceDate ?? '')
+      && (!closedDate || candidate.marketDate > closedDate) ? candidate : null;
+    const priceDate = snapshot?.marketDate ?? item.priceDate;
+    const close = snapshot ? snapshot.lastPrice : item.close;
+    const change = snapshot ? snapshot.change : item.change;
+    const changePercent = snapshot ? snapshot.changePercent : item.changePercent;
+    const volume = snapshot ? snapshot.volumeShares : item.volume;
     const dualBuy = (toNumber(item?.foreign5Day) ?? 0) > 0 && (toNumber(item?.investmentTrust5Day) ?? 0) > 0;
     const riskCount = [
       item?.isUnderDisposition,
@@ -32,6 +36,10 @@ export function buildFavoriteWatchboard(favorites = [], snapshotMap = new Map())
     return {
       ...item,
       snapshot,
+      priceDate,
+      priceLabel: priceLabel(priceDate, closedDate),
+      return20: snapshot ? null : item.return20,
+      dailyTradeValue: snapshot ? null : item.dailyTradeValue,
       close,
       change,
       changePercent,

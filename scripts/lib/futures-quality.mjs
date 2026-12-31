@@ -36,6 +36,12 @@ export function getFuturesInstitutionIssues(contract) {
     }
   }
 
+  // TAIFEX sometimes publishes trading legs first with every OI leg set to 0.
+  // A flat net or a single institution with no positions is legitimate.
+  const rows = institutions.filter(r => REQUIRED_FUTURES_IDENTITIES.includes(r?.身份別));
+  if (rows.length === 3 && rows.every(r => r.未平倉多方口數 === 0 && r.未平倉空方口數 === 0)) {
+    issues.push('三大法人未平倉多空方均為零，等待完整日報');
+  }
   return issues;
 }
 

@@ -33,8 +33,8 @@ const group = (output, key = 'breakout') => output.backtest.groups.find((g) => g
 test('回測從訊號次日收盤開始，按同一交易日計算相對報酬與區間峰谷回撤', () => {
   const output = buildPotentialBacktest(fixture());
   assert.deepEqual(group(output), [
-    { days: 20, count: 1, pending: 0, missing: 0, meanReturn: 20, excessReturn: 10, winRate: 100, maxDrawdown: -20 },
-    { days: 60, count: 1, pending: 0, missing: 0, meanReturn: -10, excessReturn: -20, winRate: 0, maxDrawdown: -36 },
+    { days: 20, count: 1, pending: 0, missing: 0, meanReturn: 20, excessReturn: 10, winRate: 100, medianDrawdown: -20, maxDrawdown: -20 },
+    { days: 60, count: 1, pending: 0, missing: 0, meanReturn: -10, excessReturn: -20, winRate: 0, medianDrawdown: -36, maxDrawdown: -36 },
   ]);
   assert.equal(output.backtest.startDate, date(20));
   assert.equal(output.backtest.endDate, date(81));
@@ -248,4 +248,15 @@ test('穩定限制快照與明細數量，仍可看到到期及未到期樣本',
   assert.equal(output.backtest.recent.length, 80);
   assert.ok(output.backtest.recent.some((r) => r.return60 !== null));
   assert.ok(output.backtest.recent.some((r) => r.return20 === null));
+});
+
+test('only ex dates inside the holding period adjust the price return and drawdown', () => {
+  const data = fixture();
+  data.adjustments = { start: date(0), end:date(81), rows:[[pick.code,date(21),4],[pick.code,date(41),2]] };
+  const [group] = buildPotentialBacktest(data).backtest.groups;
+  assert.equal(group.stats[0].meanReturn,20);
+  assert.equal(group.adjustedStats[0].meanReturn,140);
+  assert.equal(group.adjustedStats[1].meanReturn,80);
+  data.adjustments.end = date(80);
+  assert.equal(buildPotentialBacktest(data).backtest.groups[0].adjustedStats,undefined);
 });

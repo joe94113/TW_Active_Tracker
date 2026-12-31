@@ -9,7 +9,7 @@ import { formatDate, formatNumber } from '../lib/formatters';
 const { dashboard, isLoading, errorMessage, loadGlobalData } = useGlobalData();
 
 onMounted(() => {
-  loadGlobalData();
+  loadGlobalData('shell');
 });
 
 const futuresPositioning = computed(() => dashboard.value?.期貨籌碼 ?? null);

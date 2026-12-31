@@ -35,6 +35,11 @@ function factor(key, label, max, passed, detail) {
 
 function newsLead(key, stock, day) {
   const { label, max, hint } = researchFields[key];
+  const release = stock.releases?.[key];
+  if (release && release.date <= day) {
+    return { ...missing(key, label, max, '公告「' + release.title + '」。' + hint),
+      url: release.url, source: '公開資訊觀測站 · 查 ' + stock.code, date: release.date };
+  }
   const rule = {
     trend: /產業趨勢|長期需求|成長動能|未來[兩三23]年|擴產|新產能/,
     orders: /訂單|接單|漲價|長約|簽約|缺貨|得標|新客戶/,
@@ -209,7 +214,7 @@ export function reconstructSignals(stocks, calendar, barMaps, flowHistory, previ
   return reconstructed;
 }
 
-export function buildPotentialRadar({ stocks, benchmark, marketDate, generatedAt, context = {}, previous, evidence = [] }) {
+export function buildPotentialRadar({ stocks, benchmark, marketDate, generatedAt, context = {}, previous, adjustments, evidence = [] }) {
   const calendar = benchmark.filter(b => b.date <= marketDate).sort((a, b) => a.date.localeCompare(b.date));
   if (calendar.length < 21 || calendar.at(-1).date !== marketDate ||
       !calendar.slice(-21).every(b => positive(b.close)) || new Set(calendar.map(b => b.date)).size !== calendar.length) {
@@ -231,7 +236,7 @@ export function buildPotentialRadar({ stocks, benchmark, marketDate, generatedAt
     return buildItem(m, peers, synced, marketDate, evidence.filter(e => e.code === m.stock.code));
   });
   const reconstructed = reconstructSignals(stocks, calendar, barMaps, synced.flowHistory, previous);
-  const { history, backtest } = buildPotentialBacktest({ marketDate, benchmark: calendar, stocks, items, previous, reconstructed });
+  const { history, backtest } = buildPotentialBacktest({ marketDate, benchmark: calendar, stocks, items, previous, reconstructed, adjustments });
   const events = new Map(items.map(item => [item.code, item.timeline]));
   for (const snapshot of history.snapshots) {
     for (const row of snapshot.items) {

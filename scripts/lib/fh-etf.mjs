@@ -12,7 +12,7 @@ export function isFhWorkbook(snapshot) {
     snapshot.holdings?.length >= 20 && snapshot.holdings.every(row => /^\d{4}$/.test(row.code));
 }
 
-export function parseFhWorkbook(buffer, requestedDate) {
+export function parseFhWorkbook(buffer, requestedDate, code = '00991A') {
   const bytes = Buffer.from(buffer);
   if (bytes.length < 100 && bytes.toString('utf8').includes('查無資料')) return null;
   if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) throw new Error('復華未回傳 XLSX');
@@ -21,7 +21,7 @@ export function parseFhWorkbook(buffer, requestedDate) {
     header: 1, raw: false, defval: null, blankrows: false,
   });
   const date = normalizeSnapshotDate(String(rows[1]?.[0]).match(/\d{4}\/\d{1,2}\/\d{1,2}/)?.[0]);
-  if (!String(rows[0]?.[0]).includes('00991A') || !date || date !== requestedDate) {
+  if (!String(rows[0]?.[0]).includes(code) || !date || date !== requestedDate) {
     throw new Error('復華資產表代號或日期不符');
   }
   const summary = (label) => {

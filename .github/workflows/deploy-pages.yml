@@ -62,7 +62,11 @@ jobs:
           const complete = ['market', 'futures', 'institutional', 'etf', 'margin'].every(
             key => pack.sourceHealth?.[key]?.status === 'healthy'
           );
-          if (complete && minutes >= 0 && minutes <= 30) {
+          const withFallback = pack.sourceHealth.market?.status === 'healthy'
+            && pack.sourceHealth.etf?.failedCount === 0 && pack.sourceHealth.futures?.dataDate
+            && pack.sourceHealth.institutional?.dataDate && pack.sourceHealth.margin?.dataDate
+            && pack.potentialSummary?.marketDate === pack.sourceHealth.market.dataDate;
+          if ((complete || withFallback) && minutes >= 0 && minutes <= 30) {
             appendFileSync(process.env.GITHUB_OUTPUT, 'fresh=true\n');
             console.log('Using freshly supplied snapshot generated at', pack.generatedAt);
           }

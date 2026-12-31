@@ -1,4 +1,4 @@
-import { REQUIRED_FUTURES_IDENTITIES } from './futures-quality.mjs';
+import { REQUIRED_FUTURES_IDENTITIES, getFuturesInstitutionIssues } from './futures-quality.mjs';
 
 const CONTRACTS = {
   MXF: '小型臺指期貨',
@@ -117,7 +117,10 @@ function contractsFor(rows) {
       if (!items.has(identity)) throw new Error(`${code} 缺少${identity}`);
       return items.get(identity);
     });
-    return { 商品代碼: code, 契約名稱: name, 法人資料: institutions };
+    const contract = { 商品代碼: code, 契約名稱: name, 法人資料: institutions };
+    const issues = getFuturesInstitutionIssues(contract);
+    if (issues.length) throw new Error(code + ' ' + issues.join('、'));
+    return contract;
   });
 }
 

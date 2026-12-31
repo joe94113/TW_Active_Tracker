@@ -22,9 +22,9 @@ const activeView = computed(() => {
 const hasFavorites = computed(() => favoriteCodes.value.length > 0);
 const marketDate = computed(
   () =>
+    [dashboard.value?.市場總覽?.即時狀態?.marketDate, dashboard.value?.市場總覽?.盤後資料日期]
+      .filter(Boolean).sort().at(-1) ??
     dashboard.value?.市場總覽?.資料日期 ??
-    dashboard.value?.市場總覽?.盤後資料日期 ??
-    manifest.value?.generatedAtLocalDate ??
     '',
 );
 const tabs = computed(() => [

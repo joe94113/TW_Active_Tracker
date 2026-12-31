@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue';
-import { fetchJson } from '../lib/api';
+import { fetchJson, setDataVersion } from '../lib/api';
 
 const manifest = ref(null);
 const dashboard = ref(null);
@@ -14,7 +14,19 @@ const globalMarkets = ref(null);
 const isLoading = ref(false);
 const errorMessage = ref('');
 
-let loadPromise = null;
+const compact = ref([]);
+const loads = new Map();
+let pending = 0;
+function once(name, load) {
+  if (!loads.has(name)) {
+    const request = Promise.resolve().then(load).catch(error => {
+      loads.delete(name);
+      throw error;
+    });
+    loads.set(name, request);
+  }
+  return loads.get(name);
+}
 
 async function fetchJsonOptional(path) {
   try {
@@ -25,58 +37,51 @@ async function fetchJsonOptional(path) {
   }
 }
 
-async function loadGlobalData() {
-  if (loadPromise) return loadPromise;
-  if (manifest.value && dashboard.value && overlap.value && stockList.value.length && stockSearchList.value.length) return Promise.resolve();
-
+async function loadGlobalData(scope = 'full') {
+  pending++;
   isLoading.value = true;
   errorMessage.value = '';
-
-  loadPromise = (async () => {
-    try {
-      const manifestData = await fetchJson('data/manifest.json');
-      const [
-        dashboardData,
-        overlapData,
-        stockIndexData,
-        stockSearchData,
-        earningsData,
-        productEventsData,
-        insiderData,
-        signalConfidenceData,
-        globalMarketsData,
-      ] = await Promise.all([
-        fetchJson(manifestData.dashboardPath ?? 'data/dashboard.json'),
-        fetchJson(manifestData.overlapPath ?? 'data/etf-overlap.json'),
-        fetchJson(manifestData.stockIndexPath ?? 'data/stocks/index.json'),
-        fetchJson(manifestData.stockSearchPath ?? 'data/stocks/search.json'),
-        fetchJsonOptional(manifestData.earningsCalendarPath ?? 'data/calendar/earnings.json'),
-        fetchJsonOptional(manifestData.productEventsPath ?? 'data/calendar/product-events.json'),
-        fetchJsonOptional(manifestData.insiderHoldingsPath ?? 'data/insider/holdings.json'),
-        fetchJsonOptional(manifestData.signalConfidencePath ?? 'data/radar/signal-confidence.json'),
-        fetchJsonOptional(manifestData.globalMarketsPath ?? 'data/markets/global.json'),
-      ]);
-
-      manifest.value = manifestData;
-      dashboard.value = dashboardData;
-      overlap.value = overlapData;
-      stockList.value = stockIndexData;
-      stockSearchList.value = stockSearchData;
-      earningsCalendar.value = earningsData;
-      productEvents.value = productEventsData;
-      insiderHoldings.value = insiderData;
-      signalConfidenceStats.value = signalConfidenceData;
-      globalMarkets.value = globalMarketsData;
-    } catch (error) {
-      errorMessage.value = error instanceof Error ? error.message : 'Global data load failed';
-      throw error;
-    } finally {
-      isLoading.value = false;
-      loadPromise = null;
+  try {
+    const data = await once('manifest', async () => {
+      manifest.value = await fetchJson('data/manifest.json');
+      setDataVersion(manifest.value.generatedAt);
+      return manifest.value;
+    });
+    const jobs = [
+      once('dashboard', async () => {
+        dashboard.value = await fetchJson(data.dashboardPath ?? 'data/dashboard.json');
+      }),
+    ];
+    if (scope === 'home' || scope === 'shell') {
+      if (!stockSearchList.value.length) jobs.push(once('compact', async () => {
+        const list = data.compactSearchPath && await fetchJsonOptional(data.compactSearchPath);
+        compact.value = list?.length ? list : await fetchJson(data.stockSearchPath ?? 'data/stocks/search.json');
+      }));
     }
-  })();
-
-  return loadPromise;
+    if (scope !== 'shell') jobs.push(once('context', async () => {
+      [earningsCalendar.value, productEvents.value, globalMarkets.value] = await Promise.all([
+        fetchJsonOptional(data.earningsCalendarPath ?? 'data/calendar/earnings.json'),
+        fetchJsonOptional(data.productEventsPath ?? 'data/calendar/product-events.json'),
+        fetchJsonOptional(data.globalMarketsPath ?? 'data/markets/global.json'),
+      ]);
+    }));
+    if (scope !== 'shell' && scope !== 'home') jobs.push(once('research', async () => {
+      [overlap.value, stockList.value, stockSearchList.value, insiderHoldings.value, signalConfidenceStats.value] = await Promise.all([
+        fetchJson(data.overlapPath ?? 'data/etf-overlap.json'),
+        fetchJson(data.stockIndexPath ?? 'data/stocks/index.json'),
+        fetchJson(data.stockSearchPath ?? 'data/stocks/search.json'),
+        fetchJsonOptional(data.insiderHoldingsPath ?? 'data/insider/holdings.json'),
+        fetchJsonOptional(data.signalConfidencePath ?? 'data/radar/signal-confidence.json'),
+      ]);
+    }));
+    await Promise.all(jobs);
+  } catch (error) {
+    errorMessage.value = error instanceof Error ? error.message : '資料讀取失敗';
+    throw error;
+  } finally {
+    pending--;
+    isLoading.value = pending > 0;
+  }
 }
 
 export function useGlobalData() {
@@ -89,6 +94,7 @@ export function useGlobalData() {
     loadGlobalData,
     trackedEtfs: computed(() => manifest.value?.trackedEtfs ?? []),
     etfOverviewList: computed(() => manifest.value?.latestOverview ?? []),
+    compact,
     stockList: computed(() => stockList.value),
     stockSearchList: computed(() => stockSearchList.value),
     earningsCalendar: computed(() => earningsCalendar.value),

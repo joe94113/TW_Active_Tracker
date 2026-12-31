@@ -48,7 +48,7 @@ const FUBON_DJ_HEADERS = {
   accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
   referer: 'https://fubon-ebrokerdj.fbs.com.tw/',
 };
-const BROKER_BRANCH_WATCHLIST = [
+export const BROKER_BRANCH_WATCHLIST = [
   { bno: '8440', name: '摩根大通' },
   { bno: '1480', name: '美商高盛' },
   { bno: '1440', name: '美林' },
@@ -321,7 +321,7 @@ function parseStockBranchRows(html, code) {
     .filter(Boolean);
 }
 
-function parseBranchStockRows(html) {
+export function parseBranchStockRows(html) {
   return extractTableRows(html, 'CPHB1_bt1_g')
     .map((rowHtml) => {
       const cells = [...rowHtml.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gim)].map((match) => match[1]);
@@ -330,7 +330,7 @@ function parseBranchStockRows(html) {
         return null;
       }
 
-      const code = rowHtml.match(/no=([0-9A-Za-z]+)/)?.[1] ?? null;
+      const code = rowHtml.match(/[?&]no=([0-9A-Za-z]+)/)?.[1] ?? null;
 
       if (!isStockCode(code)) {
         return null;
@@ -338,6 +338,7 @@ function parseBranchStockRows(html) {
 
       return {
         code,
+        bno: rowHtml.match(/(?:&(?:amp;)?|\?)bno=([0-9A-Za-z]+)/)?.[1] ?? null,
         name: compactText(cells[0]),
         performance: toNumber(cells[1]),
         totalProfitK: toNumber(cells[2]),
@@ -1446,7 +1447,7 @@ async function requestBrokerSourceBody({ runtime, url, headers, decode, validate
   throw new BrokerSourceRequestError('REQUEST_FAILED');
 }
 
-function createBrokerSourceClient(runtimeOverrides = {}) {
+export function createBrokerSourceClient(runtimeOverrides = {}) {
   const runtime = resolveBrokerSourceRuntime(runtimeOverrides);
   const sourceHosts = new Map();
 

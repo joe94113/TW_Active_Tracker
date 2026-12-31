@@ -5,7 +5,6 @@ import StatusCard from '../components/StatusCard.vue';
 import { useGlobalData } from '../composables/useGlobalData';
 import { useSeoMeta } from '../composables/useSeoMeta';
 import { fetchJson } from '../lib/api';
-import { buildSummaryHealthScore, buildSummaryOverheatWarnings } from '../lib/stockHealth';
 import { createStockRoute } from '../lib/stockRouting';
 import {
   formatAmount,
@@ -32,45 +31,57 @@ const hasData = computed(
     ),
 );
 
+const category = ref('ready');
+const showAll = ref(false);
+const showAllChanges = ref(false);
+const groups = [
+  { key: 'ready', label: '可比較', test: item => item.comparisonReady },
+  { key: 'waiting', label: '尚不可比較', test: item => item.category === '台股' && !item.comparisonReady },
+  { key: 'bond', label: '債券型', test: item => item.category === '債券型' },
+  { key: 'other', label: '海外及其他', test: item => !['台股', '債券型'].includes(item.category) },
+  { key: 'all', label: '全部', test: () => true },
+];
+const filters = computed(() => groups.map(group => ({
+  ...group, rows: (highDividendFlow.value?.officialUniverse ?? []).filter(group.test),
+})));
+const visibleFunds = computed(() => filters.value.find(g => g.key === category.value)?.rows ?? []);
+const visibleEtfs = computed(() => (highDividendFlow.value?.trackedEtfs ?? [])
+  .filter(item => visibleFunds.value.some(fund => fund.code === item.code) && item.comparisonReady));
+const sides = [
+  { key: 'aggregateBuys', label: '增持', tone: 'up' },
+  { key: 'aggregateSells', label: '減持', tone: 'down' },
+];
+const coverage = computed(() => {
+  const flow = highDividendFlow.value;
+  return flow?.domesticCount ? Math.round(flow.comparisonReadyCount / flow.domesticCount * 100) + '%' : '待更新';
+});
+const period = computed(() => {
+  const flow = highDividendFlow.value;
+  return flow?.aggregateCount ? flow.aggregateFrom + ' → ' + flow.aggregateTo : '等待相同區間的資料';
+});
 const spotlightCards = computed(() => {
-  const topBuy = highDividendFlow.value?.aggregateBuys?.[0] ?? null;
-  const topSell = highDividendFlow.value?.aggregateSells?.[0] ?? null;
-
+  const flow = highDividendFlow.value;
   return [
     {
-      key: 'buy',
-      label: '共識加碼',
-      title: topBuy ? `${topBuy.code} ${topBuy.name}` : '等待新的高息買盤',
-      description: topBuy
-        ? `同時被 ${formatNumber(topBuy.etfCount, 0)} 檔高息 ETF 買進 / 加碼，近 20 日 ${formatPercent(topBuy.return20)}。`
-        : '今天沒有明顯集中加碼的高息 ETF 股票。',
-      meta: topBuy ? `權重合計 ${formatPercent(topBuy.weightDeltaTotal)}｜張數 ${formatLots(topBuy.sharesDeltaTotal)}` : '資料整理中',
-      tone: 'up',
+      key: 'ready', label: '台股持股比較覆蓋率', tone: 'info', title: coverage.value,
+      description: flow.comparisonReadyCount + ' / ' + flow.domesticCount + ' 檔台股 ETF 具兩期完整股數',
+      meta: '同區間彙總 ' + flow.aggregateCount + ' 檔',
     },
-    {
-      key: 'sell',
-      label: '共識減碼',
-      title: topSell ? `${topSell.code} ${topSell.name}` : '等待新的減碼訊號',
-      description: topSell
-        ? `同時被 ${formatNumber(topSell.etfCount, 0)} 檔高息 ETF 減碼 / 剔除，短線先留意資金退場。`
-        : '今天沒有明顯集中減碼的高息 ETF 股票。',
-      meta: topSell ? `權重合計 ${formatPercent(topSell.weightDeltaTotal)}｜張數 ${formatLots(topSell.sharesDeltaTotal)}` : '資料整理中',
-      tone: 'down',
-    },
-    {
-      key: 'ready',
-      label: '可比較 ETF',
-      title: `${formatNumber(highDividendFlow.value?.comparisonReadyCount, 0)} 檔可比較`,
-      description: '只統計已經拿到前一版與最新版持股、可以直接做買進 / 賣出比較的高息 ETF。',
-      meta: `官方名單 ${formatNumber(highDividendFlow.value?.marketHighDividendEtfCount, 0)} 檔｜站上追蹤 ${formatNumber(highDividendFlow.value?.trackedHighDividendEtfCount, 0)} 檔`,
-      tone: 'info',
-    },
+    ...sides.map(side => {
+      const item = flow?.[side.key]?.[0];
+      return {
+        ...side, label: '多檔' + side.label,
+        title: item?.etfCount > 1 ? item.code + ' ' + item.name : '尚無同向變化',
+        description: item?.etfCount > 1 ? item.etfCount + ' 檔 ETF 合計' + side.label + ' ' + formatLots(Math.abs(item.sharesDeltaTotal)) : '需要至少兩檔 ETF 同期' + side.label,
+        meta: period.value,
+      };
+    }),
   ];
 });
 
 const pageSeo = computed(() => ({
   title: '高股息 ETF 換股雷達',
-  description: '把官方高股息 ETF 名單、整體共識加碼 / 減碼與各檔 ETF 最近換股方向整理在同一頁，快速看高息資金最近在移往哪些台股。',
+  description: '整理台股高息與收益型 ETF 的兩期持股數量、資料覆蓋率與同區間持股增減。',
   routePath: '/high-dividend-etfs',
   keywords: ['高股息 ETF', '收益 ETF', 'ETF 換股', '高息 ETF', '台股主動通'],
 }));
@@ -100,7 +111,10 @@ async function loadFlowData() {
   flowError.value = '';
 
   try {
-    highDividendFlow.value = await fetchJson(flowPath);
+    const data = await fetchJson(flowPath);
+    if (!Number.isInteger(data?.domesticCount)) throw new Error('持股資料仍在更新，請稍後再試。');
+    highDividendFlow.value = data;
+    if (!data.comparisonReadyCount) category.value = 'all';
   } catch (error) {
     highDividendFlow.value = null;
     flowError.value = error instanceof Error ? error.message : '高股息 ETF 換股資料載入失敗';
@@ -109,36 +123,15 @@ async function loadFlowData() {
   }
 }
 
-function getStockTone(item, direction = 'buy') {
-  if ((item?.changePercent ?? 0) > 0) {
-    return 'up';
-  }
-
-  if ((item?.changePercent ?? 0) < 0) {
-    return 'down';
-  }
-
-  return direction === 'buy' ? 'info' : 'warning';
-}
-
 function getTrackingLabel(item) {
-  if (item?.isTracked) {
-    return item?.comparisonReady ? '已追蹤' : '待比較';
-  }
-
-  return '官方名單';
+  if (item.included) return '同區間';
+  if (item.comparisonReady) return '個別比較';
+  return item.category === '台股' ? '待補資料' : item.category;
 }
 
 function getTrackingTone(item) {
-  if (item?.isTracked && item?.comparisonReady) {
-    return 'up';
-  }
-
-  if (item?.isTracked) {
-    return 'warning';
-  }
-
-  return 'info';
+  if (item.comparisonReady) return 'up';
+  return item.category === '台股' ? 'warning' : 'info';
 }
 
 function formatTargetPrice(item) {
@@ -166,119 +159,8 @@ function getEtfTopList(items) {
   return (items ?? []).slice(0, 5);
 }
 
-function getHighDividendAction(item, direction = 'buy') {
-  const warnings = buildSummaryOverheatWarnings(item);
-  const health = buildSummaryHealthScore(item);
-  const return20 = Number(item?.return20 ?? 0);
-  const changePercent = Number(item?.changePercent ?? 0);
-  const foreign5Day = Number(item?.foreign5Day ?? 0);
-  const investmentTrust5Day = Number(item?.investmentTrust5Day ?? 0);
-  const targetPremium = Number(item?.foreignTargetPricePremium ?? 999);
-  const signalTitle = item?.topSignalTitle ?? '';
-  const hasInstitutionalSupport = foreign5Day > 0 || investmentTrust5Day > 0;
-  const hasConstructiveSignal =
-    item?.topSignalTone === 'up' ||
-    /MACD|黃金交叉|站回|突破|轉強|翻正|低檔/.test(signalTitle);
-  const isOverheated =
-    return20 >= 30 ||
-    changePercent >= 5 ||
-    targetPremium <= 5 ||
-    warnings.some((warning) => warning.tone === 'risk' || warning.tone === 'warning');
-
-  if (direction === 'buy') {
-    if (isOverheated && health.totalScore >= 58) {
-      return {
-        label: '漲多降溫',
-        tone: 'warning',
-        note: '這檔雖仍被高息 ETF 偏多看待，但短線漲幅已大，殖利率吸引力可能被股價上漲壓低。',
-      };
-    }
-
-    return {
-      label: '高息偏多',
-      tone: hasInstitutionalSupport || hasConstructiveSignal ? 'up' : 'info',
-      note:
-        hasInstitutionalSupport || hasConstructiveSignal
-          ? '高息 ETF 與籌碼 / 技術面同步偏正向，較適合列為高息資金偏多的追蹤標的。'
-          : 'ETF 有買盤共識，但更像高息配置名單，若要追動能最好再搭配起漲卡位雷達判斷。',
-    };
-  }
-
-  const reversalCandidate =
-    health.totalScore >= 58 &&
-    return20 <= 18 &&
-    changePercent > -4 &&
-    (hasInstitutionalSupport || hasConstructiveSignal);
-
-  if (reversalCandidate) {
-    return {
-      label: '低接觀察',
-      tone: 'info',
-      note: '雖被高息 ETF 減碼，但籌碼與技術面尚未明顯轉弱，若回到支撐可列反轉觀察。',
-    };
-  }
-
-  return {
-    label: '高息調節',
-    tone: 'risk',
-    note: '高息 ETF 共識在退場，常見原因是殖利率優勢下降或權重調整，短線先別把它當高息主力股。',
-  };
-}
-
-function getMomentumAction(item, direction = 'buy') {
-  const warnings = buildSummaryOverheatWarnings(item);
-  const health = buildSummaryHealthScore(item);
-  const return20 = Number(item?.return20 ?? 0);
-  const changePercent = Number(item?.changePercent ?? 0);
-  const foreign5Day = Number(item?.foreign5Day ?? 0);
-  const investmentTrust5Day = Number(item?.investmentTrust5Day ?? 0);
-  const signalTitle = item?.topSignalTitle ?? '';
-  const hasBuySupport = foreign5Day > 0 || investmentTrust5Day > 0;
-  const isConstructiveSignal =
-    item?.topSignalTone === 'up' || /MACD|黃金交叉|站回|突破|翻正|轉強|低檔/.test(signalTitle);
-  const isWeakSignal = item?.topSignalTone === 'down' || /跌破|轉弱|失守|壓回/.test(signalTitle);
-  const isOverheated =
-    return20 >= 30 ||
-    changePercent >= 5 ||
-    warnings.some((warning) => warning.key === 'return20-overheat' || warning.key === 'day-surge');
-
-  if (direction === 'buy') {
-    if (isOverheated) {
-      return {
-        label: '偏熱不追',
-        tone: 'warning',
-        note: '從短線動能看已經跑太快，比較像強勢股延伸段，追價風險偏高。',
-      };
-    }
-
-    if (isConstructiveSignal && hasBuySupport && health.totalScore >= 62) {
-      return {
-        label: '動能可追',
-        tone: 'up',
-        note: '技術面與籌碼同步偏多，若隔日量價維持，較像可以順勢追蹤的動能股。',
-      };
-    }
-
-    return {
-      label: '剛轉強觀察',
-      tone: 'info',
-      note: '已有初步轉強跡象，但最好再等一根確認棒或量能補上，再提高優先順序。',
-    };
-  }
-
-  if (!isWeakSignal && (hasBuySupport || isConstructiveSignal) && return20 <= 20 && health.totalScore >= 58) {
-    return {
-      label: '反彈可看',
-      tone: 'info',
-      note: '雖然被高息 ETF 調節，但短線動能尚未明顯破壞，可列入支撐反彈觀察。',
-    };
-  }
-
-  return {
-    label: '動能轉弱',
-    tone: 'risk',
-    note: '短線結構偏弱或買盤轉淡，先別把它當隔日優先進攻名單。',
-  };
+function weightChange(value) {
+  return Number.isFinite(value) ? (value > 0 ? '+' : '') + value.toFixed(2) + ' 個百分點' : '—';
 }
 </script>
 
@@ -296,12 +178,12 @@ function getMomentumAction(item, direction = 'buy') {
         <div class="hero-copy">
           <span class="hero-kicker">High Dividend ETF Flow</span>
           <h1>高股息 ETF 換股雷達</h1>
-          <p>把官方高股息 / 收益型 ETF 名單、整體共識加碼 / 減碼與各檔 ETF 最近換股方向整理在同一頁，順著 ETF 換股方向找值得研究的台股。</p>
+          <p>依 TWSE 名稱篩出高息與收益型 ETF，分開列出台股、債券和海外標的。比較兩期持股股數，排除僅因價格波動而改變的權重。</p>
           <div class="theme-radar-summary">
             <span class="theme-observation-chip">市場日 {{ formatDate(highDividendFlow.marketDate) }}</span>
             <span class="theme-observation-chip">最新揭露 {{ formatDate(highDividendFlow.latestDisclosureDate) }}</span>
-            <span class="theme-observation-chip">官方名單 {{ formatNumber(highDividendFlow.marketHighDividendEtfCount, 0) }} 檔</span>
-            <span class="theme-observation-chip">站上追蹤 {{ formatNumber(highDividendFlow.trackedHighDividendEtfCount, 0) }} 檔</span>
+            <span class="theme-observation-chip">名稱篩選 {{ formatNumber(highDividendFlow.marketHighDividendEtfCount, 0) }} 檔</span>
+            <span class="theme-observation-chip">台股 {{ formatNumber(highDividendFlow.domesticCount, 0) }} 檔</span>
           </div>
         </div>
 
@@ -325,32 +207,43 @@ function getMomentumAction(item, direction = 'buy') {
       <section class="panel high-dividend-universe-panel">
         <div class="panel-header">
           <div>
-            <h2 class="panel-title">官方高股息 ETF 名單</h2>
-            <p class="panel-subtitle">先看台股市場有哪些高股息 / 收益型 ETF，再確認哪些已經能直接比較換股方向。</p>
+            <h2 class="panel-title">持股資料覆蓋率 {{ coverage }}</h2>
+            <p class="fund-caption">
+              依 TWSE 名稱篩出 {{ highDividendFlow.marketHighDividendEtfCount }} 檔，其中 {{ highDividendFlow.domesticCount }} 檔投資台股。
+              台股已串接 {{ highDividendFlow.trackedHighDividendEtfCount }} 檔，{{ highDividendFlow.comparisonReadyCount }} 檔可比較。週成交資料截至 {{ formatDate(highDividendFlow.weeklyDate) }}
+              {{ highDividendFlow.weeklyCached ? '（沿用快取）' : '' }}。
+              <a href="https://www.twse.com.tw/zh/ETFReport/ETFWeekly?date=&response=json" target="_blank" rel="noopener noreferrer">TWSE 週報</a>
+            </p>
           </div>
+        </div>
+        <div class="fund-filters">
+          <button v-for="filter in filters" :key="filter.key" type="button"
+            :aria-pressed="category === filter.key" @click="category = filter.key; showAll = false">
+            {{ filter.label }} {{ filter.rows.length }}
+          </button>
         </div>
 
         <div class="high-dividend-universe-grid">
           <article
-            v-for="item in highDividendFlow.officialUniverse"
+            v-for="item in showAll ? visibleFunds : visibleFunds.slice(0, 6)"
             :key="item.code"
             class="high-dividend-universe-card"
           >
             <div class="high-dividend-universe-head">
               <div>
                 <strong>{{ item.code }} {{ item.name }}</strong>
-                <p class="muted">{{ item.providerLabel || 'TWSE 官方 ETF 名單' }}</p>
+                <p class="muted">{{ item.category }} · <a v-if="item.sourceUrl" :href="item.sourceUrl" target="_blank" rel="noopener noreferrer">{{ item.providerLabel }} ↗</a><span v-else>TWSE 週報</span></p>
               </div>
               <span class="status-badge" :class="`is-${getTrackingTone(item)}`">{{ getTrackingLabel(item) }}</span>
             </div>
 
             <div class="high-dividend-universe-metrics">
               <div>
-                <span>成交值</span>
+                <span>週成交值</span>
                 <strong>{{ formatAmount(item.tradeValue) }}</strong>
               </div>
               <div>
-                <span>成交量</span>
+                <span>週成交量</span>
                 <strong>{{ formatLots(item.tradeVolume) }}</strong>
               </div>
               <div>
@@ -366,205 +259,66 @@ function getMomentumAction(item, direction = 'buy') {
             <p class="high-dividend-universe-note">{{ item.trackingStatus }}</p>
           </article>
         </div>
+        <button v-if="visibleFunds.length > 6" type="button" class="fund-toggle" @click="showAll = !showAll">
+          {{ showAll ? '收合名單' : '顯示全部 ' + visibleFunds.length + ' 檔' }}
+        </button>
+        <p v-if="!visibleFunds.length" class="muted">這一組暫無 ETF。</p>
       </section>
 
-      <section class="dual-grid high-dividend-overview-grid">
-        <article class="panel">
-          <div class="panel-header">
-            <div>
-              <h2 class="panel-title">整體共識加碼</h2>
-              <p class="panel-subtitle">把所有已追蹤高股息 ETF 最近新增 / 加碼的股票聚合，先看資金集中往哪裡補。</p>
+      <section v-if="visibleEtfs.length" class="panel">
+        <h2 class="panel-title">同區間持股變動 · {{ highDividendFlow.aggregateCount }} 檔</h2>
+        <p class="panel-subtitle">{{ period }}。選取起訖日相同、基金數最多的一組，排除沿用快取。申購與贖回也會改變持股數量，無法據此判斷基金經理人的交易意圖。</p>
+        <div class="dual-grid high-dividend-overview-grid">
+          <article v-for="side in sides" :key="side.key">
+            <h3>持股{{ side.label }}</h3>
+            <div class="high-dividend-stock-grid">
+              <article v-for="item in highDividendFlow[side.key].slice(0, showAllChanges ? 24 : 4)" :key="item.code"
+                class="high-dividend-stock-card" :class="'is-' + side.tone">
+                <div class="high-dividend-stock-head">
+                  <RouterLink :to="createStockRoute(item.code)"><strong>{{ item.code }} {{ item.name }} ↗</strong></RouterLink>
+                  <span class="meta-chip" :class="'is-' + side.tone">{{ item.etfCount }} 檔{{ side.label }}</span>
+                </div>
+                <p class="high-dividend-stock-note">
+                  合計 {{ formatLots(item.sharesDeltaTotal) }} · 權重變化合計 {{ weightChange(item.weightDeltaTotal) }}
+                </p>
+                <div class="high-dividend-etf-chip-row">
+                  <span v-for="etf in item.etfs" :key="etf.etfCode" class="theme-observation-chip">
+                    {{ etf.etfCode }} {{ formatLots(etf.sharesDelta) }}
+                  </span>
+                </div>
+                <details>
+                  <summary>個股行情 · {{ formatDate(item.priceDate) }}</summary>
+                  <div class="high-dividend-stock-metrics">
+                    <div><span>收盤</span><strong>{{ formatNumber(item.close) }}</strong></div>
+                    <div><span>單日</span><strong>{{ formatPercent(item.changePercent) }}</strong></div>
+                    <div><span>20 日</span><strong>{{ formatPercent(item.return20) }}</strong></div>
+                    <div><span>外資 5 日</span><strong>{{ formatLots(item.foreign5Day) }}</strong></div>
+                    <div><span>投信 5 日</span><strong>{{ formatLots(item.investmentTrust5Day) }}</strong></div>
+                    <div><span>技術面</span><strong>{{ item.topSignalTitle || '尚無資料' }}</strong></div>
+                    <div class="is-wide"><span>外資目標價</span><strong>{{ formatTargetPrice(item) }}</strong></div>
+                  </div>
+                </details>
+              </article>
+              <p v-if="!highDividendFlow[side.key].length" class="muted">本區間未見持股{{ side.label }}。</p>
             </div>
-          </div>
-
-          <div v-if="highDividendFlow.aggregateBuys?.length" class="high-dividend-stock-grid">
-            <RouterLink
-              v-for="item in highDividendFlow.aggregateBuys"
-              :key="`buy-${item.code}`"
-              class="high-dividend-stock-card"
-              :class="`is-${getStockTone(item, 'buy')}`"
-              :to="createStockRoute(item.code)"
-            >
-              <div class="high-dividend-stock-head">
-                <div>
-                  <strong>{{ item.code }} {{ item.name }}</strong>
-                  <p class="muted">{{ item.industryName || '台股個股' }}</p>
-                </div>
-                <span class="meta-chip is-up">{{ formatNumber(item.etfCount, 0) }} 檔同步</span>
-              </div>
-
-              <p class="high-dividend-stock-note">
-                權重合計 {{ formatPercent(item.weightDeltaTotal) }}，張數 {{ formatLots(item.sharesDeltaTotal) }}，
-                先看 ETF 共識是不是正在把資金往這檔集中。
-              </p>
-
-              <div class="high-dividend-callout-grid">
-                <div class="high-dividend-callout">
-                  <span class="high-dividend-callout-title">高息角度</span>
-                  <span class="status-badge" :class="`is-${getHighDividendAction(item, 'buy').tone}`">
-                    {{ getHighDividendAction(item, 'buy').label }}
-                  </span>
-                  <p>{{ getHighDividendAction(item, 'buy').note }}</p>
-                </div>
-                <div class="high-dividend-callout">
-                  <span class="high-dividend-callout-title">動能角度</span>
-                  <span class="status-badge" :class="`is-${getMomentumAction(item, 'buy').tone}`">
-                    {{ getMomentumAction(item, 'buy').label }}
-                  </span>
-                  <p>{{ getMomentumAction(item, 'buy').note }}</p>
-                </div>
-              </div>
-
-              <div class="high-dividend-stock-metrics">
-                <div>
-                  <span>收盤</span>
-                  <strong>{{ formatNumber(item.close) }}</strong>
-                </div>
-                <div>
-                  <span>單日</span>
-                  <strong :class="item.changePercent > 0 ? 'text-up' : item.changePercent < 0 ? 'text-down' : ''">
-                    {{ formatPercent(item.changePercent) }}
-                  </strong>
-                </div>
-                <div>
-                  <span>20 日</span>
-                  <strong>{{ formatPercent(item.return20) }}</strong>
-                </div>
-                <div>
-                  <span>外資 5 日</span>
-                  <strong>{{ formatLots(item.foreign5Day) }}</strong>
-                </div>
-                <div>
-                  <span>投信 5 日</span>
-                  <strong>{{ formatLots(item.investmentTrust5Day) }}</strong>
-                </div>
-                <div>
-                  <span>技術面</span>
-                  <strong>{{ item.topSignalTitle || '技術面中性' }}</strong>
-                </div>
-                <div class="is-wide">
-                  <span>外資目標價</span>
-                  <strong>{{ formatTargetPrice(item) }}</strong>
-                </div>
-              </div>
-
-              <div class="high-dividend-etf-chip-row">
-                <span v-for="etf in item.etfs.slice(0, 3)" :key="`${item.code}-${etf.etfCode}`" class="theme-observation-chip">
-                  {{ etf.etfCode }} {{ formatPercent(etf.weightDelta) }}
-                </span>
-              </div>
-            </RouterLink>
-          </div>
-          <div v-else class="empty-state compact">
-            <strong>今天沒有集中加碼訊號</strong>
-            <p>目前已追蹤高股息 ETF 沒有明顯同向新增 / 加碼的台股。</p>
-          </div>
-        </article>
-
-        <article class="panel">
-          <div class="panel-header">
-            <div>
-              <h2 class="panel-title">整體共識減碼</h2>
-              <p class="panel-subtitle">把所有已追蹤高股息 ETF 最近剔除 / 減碼的股票聚合，先避開資金明顯退場的位置。</p>
-            </div>
-          </div>
-
-          <div v-if="highDividendFlow.aggregateSells?.length" class="high-dividend-stock-grid">
-            <RouterLink
-              v-for="item in highDividendFlow.aggregateSells"
-              :key="`sell-${item.code}`"
-              class="high-dividend-stock-card"
-              :class="`is-${getStockTone(item, 'sell')}`"
-              :to="createStockRoute(item.code)"
-            >
-              <div class="high-dividend-stock-head">
-                <div>
-                  <strong>{{ item.code }} {{ item.name }}</strong>
-                  <p class="muted">{{ item.industryName || '台股個股' }}</p>
-                </div>
-                <span class="meta-chip is-down">{{ formatNumber(item.etfCount, 0) }} 檔同步</span>
-              </div>
-
-              <p class="high-dividend-stock-note">
-                權重合計 {{ formatPercent(item.weightDeltaTotal) }}，張數 {{ formatLots(item.sharesDeltaTotal) }}，
-                如果短線又剛好碰壓力，先留意是不是 ETF 在邊走邊退。
-              </p>
-
-              <div class="high-dividend-callout-grid">
-                <div class="high-dividend-callout">
-                  <span class="high-dividend-callout-title">高息角度</span>
-                  <span class="status-badge" :class="`is-${getHighDividendAction(item, 'sell').tone}`">
-                    {{ getHighDividendAction(item, 'sell').label }}
-                  </span>
-                  <p>{{ getHighDividendAction(item, 'sell').note }}</p>
-                </div>
-                <div class="high-dividend-callout">
-                  <span class="high-dividend-callout-title">動能角度</span>
-                  <span class="status-badge" :class="`is-${getMomentumAction(item, 'sell').tone}`">
-                    {{ getMomentumAction(item, 'sell').label }}
-                  </span>
-                  <p>{{ getMomentumAction(item, 'sell').note }}</p>
-                </div>
-              </div>
-
-              <div class="high-dividend-stock-metrics">
-                <div>
-                  <span>收盤</span>
-                  <strong>{{ formatNumber(item.close) }}</strong>
-                </div>
-                <div>
-                  <span>單日</span>
-                  <strong :class="item.changePercent > 0 ? 'text-up' : item.changePercent < 0 ? 'text-down' : ''">
-                    {{ formatPercent(item.changePercent) }}
-                  </strong>
-                </div>
-                <div>
-                  <span>20 日</span>
-                  <strong>{{ formatPercent(item.return20) }}</strong>
-                </div>
-                <div>
-                  <span>外資 5 日</span>
-                  <strong>{{ formatLots(item.foreign5Day) }}</strong>
-                </div>
-                <div>
-                  <span>投信 5 日</span>
-                  <strong>{{ formatLots(item.investmentTrust5Day) }}</strong>
-                </div>
-                <div>
-                  <span>技術面</span>
-                  <strong>{{ item.topSignalTitle || '技術面中性' }}</strong>
-                </div>
-                <div class="is-wide">
-                  <span>外資目標價</span>
-                  <strong>{{ formatTargetPrice(item) }}</strong>
-                </div>
-              </div>
-
-              <div class="high-dividend-etf-chip-row">
-                <span v-for="etf in item.etfs.slice(0, 3)" :key="`${item.code}-${etf.etfCode}`" class="theme-observation-chip">
-                  {{ etf.etfCode }} {{ formatPercent(etf.weightDelta) }}
-                </span>
-              </div>
-            </RouterLink>
-          </div>
-          <div v-else class="empty-state compact">
-            <strong>今天沒有集中減碼訊號</strong>
-            <p>目前已追蹤高股息 ETF 沒有明顯同向剔除 / 減碼的台股。</p>
-          </div>
-        </article>
+          </article>
+        </div>
+        <button v-if="sides.some(s => highDividendFlow[s.key].length > 4)" class="fund-toggle" type="button" @click="showAllChanges = !showAllChanges">
+          {{ showAllChanges ? '收合持股變動' : '展開更多持股變動' }}
+        </button>
       </section>
 
-      <section class="panel">
+      <section v-if="visibleEtfs.length" class="panel">
         <div class="panel-header">
           <div>
-            <h2 class="panel-title">各 ETF 最近換股</h2>
-            <p class="panel-subtitle">直接拆開看每一檔高股息 / 收益 ETF 最近在買什麼、賣什麼，方便找出共同方向和特色持股。</p>
+            <h2 class="panel-title">各 ETF 兩期持股變化</h2>
+            <p class="fund-caption">依各基金實際持股日比較，列出權重變化較大的前五檔。日期不同的基金僅供個別查看。</p>
           </div>
         </div>
 
         <div class="high-dividend-etf-grid">
           <article
-            v-for="item in highDividendFlow.trackedEtfs"
+            v-for="item in visibleEtfs"
             :key="item.code"
             class="high-dividend-etf-card"
           >
@@ -574,51 +328,69 @@ function getMomentumAction(item, direction = 'buy') {
                 <p class="muted">{{ item.providerLabel }}｜{{ formatDisclosureRange(item) }}</p>
               </div>
               <span class="status-badge" :class="item.comparisonReady ? 'is-up' : 'is-warning'">
-                {{ item.comparisonReady ? '可比較' : '等待可比較揭露' }}
+                {{ getTrackingLabel(item) }}
               </span>
             </div>
 
+            <p class="muted">{{ item.trackingStatus }} <span v-if="item.reportDate && item.reportDate !== item.disclosureDate">· 公告日 {{ item.reportDate }}</span></p>
             <div class="high-dividend-etf-summary">
               <span class="theme-observation-chip">新增 {{ formatNumber(item.summary?.addedCount, 0) }}</span>
               <span class="theme-observation-chip">剔除 {{ formatNumber(item.summary?.removedCount, 0) }}</span>
-              <span class="theme-observation-chip">加碼 {{ formatNumber(item.summary?.increasedCount, 0) }}</span>
-              <span class="theme-observation-chip">減碼 {{ formatNumber(item.summary?.decreasedCount, 0) }}</span>
+              <span class="theme-observation-chip">增持 {{ formatNumber(item.summary?.increasedCount, 0) }}</span>
+              <span class="theme-observation-chip">減持 {{ formatNumber(item.summary?.decreasedCount, 0) }}</span>
             </div>
 
-            <div v-if="item.comparisonReady" class="high-dividend-etf-columns">
+            <div class="high-dividend-etf-columns">
               <div class="high-dividend-etf-column">
-                <h3>買進 / 加碼</h3>
+                <h3>新增 / 增持</h3>
                 <ul v-if="getEtfTopList(item.topBuys).length" class="high-dividend-mini-list">
                   <li v-for="stock in getEtfTopList(item.topBuys)" :key="`${item.code}-buy-${stock.code}`">
                     <RouterLink :to="createStockRoute(stock.code)">
                       <strong>{{ stock.code }} {{ stock.name }}</strong>
                     </RouterLink>
-                    <span>{{ formatPercent(stock.weightDelta) }} / {{ formatLots(stock.sharesDelta) }}</span>
+                    <span>{{ weightChange(stock.weightDelta) }} / {{ formatLots(stock.sharesDelta) }}</span>
                   </li>
                 </ul>
                 <p v-else class="muted">這次沒有明顯新增或加碼的台股。</p>
               </div>
 
               <div class="high-dividend-etf-column">
-                <h3>賣出 / 減碼</h3>
+                <h3>剔除 / 減持</h3>
                 <ul v-if="getEtfTopList(item.topSells).length" class="high-dividend-mini-list">
                   <li v-for="stock in getEtfTopList(item.topSells)" :key="`${item.code}-sell-${stock.code}`">
                     <RouterLink :to="createStockRoute(stock.code)">
                       <strong>{{ stock.code }} {{ stock.name }}</strong>
                     </RouterLink>
-                    <span>{{ formatPercent(stock.weightDelta) }} / {{ formatLots(stock.sharesDelta) }}</span>
+                    <span>{{ weightChange(stock.weightDelta) }} / {{ formatLots(stock.sharesDelta) }}</span>
                   </li>
                 </ul>
                 <p v-else class="muted">這次沒有明顯剔除或減碼的台股。</p>
               </div>
             </div>
-            <div v-else class="empty-state compact">
-              <strong>還沒有前一版可比較</strong>
-              <p>先等這檔 ETF 連續兩次成功揭露持股，才會開始顯示買進 / 賣出清單。</p>
-            </div>
+
           </article>
         </div>
       </section>
     </template>
   </section>
 </template>
+
+<style scoped>
+.fund-caption { color: var(--text-soft); font-size: .9rem; line-height: 1.65; margin: 8px 0; }
+.fund-filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.fund-filters button, .fund-toggle {
+  border: 1px solid var(--line, #6597ae66); background: transparent; border-radius: 24px;
+  padding: 9px 16px; color: inherit; font: inherit; font-size: .9rem; cursor: pointer;
+}
+.fund-filters button[aria-pressed=true] { background: #086596; border-color: #086596; color: white; }
+.fund-toggle { display: block; margin: 16px auto 0; }
+.high-dividend-etf-head, .high-dividend-universe-head, .high-dividend-stock-head { flex-wrap: wrap; }
+.high-dividend-mini-list li { flex-wrap: wrap; }
+.high-dividend-stock-card, .high-dividend-universe-card, .high-dividend-etf-card { overflow-wrap: anywhere; }
+summary { cursor: pointer; color: var(--text-soft); }
+a { text-decoration: underline; text-underline-offset: .2em; }
+@media (max-width: 800px) {
+  .high-dividend-universe-grid, .high-dividend-etf-grid, .high-dividend-overview-grid,
+  .high-dividend-etf-columns { grid-template-columns: minmax(0, 1fr); }
+}
+</style>

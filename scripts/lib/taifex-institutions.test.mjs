@@ -110,3 +110,13 @@ test('rejects missing or malformed quantities, duplicates, invalid net positions
   assert.throws(() => parseTaifexInstitutions('日期,商品名稱\n"20261230,MXF'), /雙引號/);
   assert.throws(() => parseTaifexInstitutions('日期,商品名稱\n20261230,MXF,0'), /欄位數/);
 });
+
+test('reject preliminary OI placeholders and use the last published complete pair', () => {
+  const early = records('20261231');
+  for (const row of early) for (const key of ['Long','Short','Net']) row['OpenInterest(' + key + ')'] = '0';
+  assert.throws(() => parseTaifexInstitutions(JSON.stringify(early)), /未平倉多空方均為零/);
+  const result = parseTaifexInstitutions(JSON.stringify([...records(), ...early]));
+  assert.equal(result.資料日期, '2026-12-30');
+  assert.equal(result.fallbackFromDate, '2026-12-31');
+  assert.equal(result.契約列表[1].法人資料[1].未平倉淨口數, 0);
+});

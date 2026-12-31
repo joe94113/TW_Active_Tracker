@@ -162,6 +162,9 @@ function buildMetrics({ manifest, dashboard, stockIndex = null }, source) {
     institutionalLatestCompleteDate: completeInstitutionalDates.at(-1) ?? '',
     institutionalCompleteDayCount: completeInstitutionalDates.length,
     futuresDate: datePart(futuresOverview?.['資料日期']),
+    potentialDate: datePart(manifest?.potentialSummary?.marketDate),
+    branchDate: datePart(manifest?.sourceHealth?.brokerBranches?.dataDate),
+    gaps: Object.fromEntries(['radar','themes'].map(key => [key, manifest?.historyGaps?.[key]?.missing ?? []])),
     futuresContractCount: new Set(
       completeFuturesContracts.map((item) => item?.['商品代碼'] || item?.['契約名稱']).filter(Boolean),
     ).size,
@@ -301,7 +304,7 @@ async function loadDeployedBaseline(baseUrl) {
   const normalizedBaseUrl = baseUrl.replace(/\/+$/, '');
   try {
     const [manifest, dashboard, stockIndex] = await Promise.all([
-      fetchJson(`${normalizedBaseUrl}/manifest.json`),
+      fetchJson(`${normalizedBaseUrl}/manifest.json?check=${Date.now()}`),
       fetchJson(`${normalizedBaseUrl}/dashboard.json`),
       fetchJson(`${normalizedBaseUrl}/stocks/index.json`),
     ]);
@@ -408,11 +411,18 @@ function validateMetrics(candidate, baseline, thresholds) {
 
     for (const [code, date] of Object.entries(baseline.disclosureByFund ?? {})) {
       const candidateDate = candidate.disclosureByFund[code];
-      if (candidateDate && candidateDate < date) {
+      if (!candidateDate) errors.push('Missing ETF disclosure previously available: ' + code);
+      else if (candidateDate < date) {
         errors.push('ETF ' + code + ' disclosure date regressed from ' + date + ' to ' + candidateDate + '.');
       }
     }
+    for (const [name, dates] of Object.entries(baseline.gaps ?? {})) {
+      const added = candidate.gaps[name].filter(d => !dates.includes(d));
+      if (added.length) console.warn('::warning::' + name + ' missing original daily snapshots ' + added.join(', '));
+    }
     const dateKeys = [
+      ['potential date', 'potentialDate'],
+      ['branch date', 'branchDate'],
       ['generated date', 'generatedDate'],
       ['dashboard generated date', 'dashboardGeneratedDate'],
       ['market date', 'marketDate'],

@@ -556,6 +556,7 @@ function buildInstitutionalTurns(selectionRadar, stockMetaMap, detailMap, dashbo
 
 function createTopicHistoryMap(themeHistory = null) {
   const snapshots = [...(themeHistory?.snapshots ?? [])]
+    .filter(item => !themeHistory?.gaps?.consecutiveFrom || item.marketDate >= themeHistory.gaps.consecutiveFrom)
     .filter((item) => normalizeDate(item?.marketDate))
     .sort((left, right) => String(left.marketDate).localeCompare(String(right.marketDate)));
 

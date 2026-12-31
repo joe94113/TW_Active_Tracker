@@ -4,7 +4,7 @@ import { RouterLink, RouterView, useRoute } from 'vue-router';
 import { useGlobalData } from './composables/useGlobalData';
 import GlobalStockSearch from './components/GlobalStockSearch.vue';
 import DataFreshnessBadge from './components/DataFreshnessBadge.vue';
-import { getDataFreshnessStatus } from './lib/dataFreshness';
+import { describeSources, marketStatus } from './lib/marketStatus';
 
 const route = useRoute();
 const { dashboard, manifest, loadGlobalData } = useGlobalData();
@@ -285,17 +285,19 @@ const globalMarketDate = computed(
     manifest.value?.generatedAtLocalDate ??
     null,
 );
-const globalDataFreshness = computed(() =>
-  getDataFreshnessStatus({
-    generatedAt: dashboard.value?.generatedAt ?? manifest.value?.generatedAt,
-    marketDate: globalMarketDate.value,
-  }),
-);
+const showSources = ref(false);
+const statusClock = ref(new Date());
+let statusTimer;
+onMounted(() => { statusTimer = window.setInterval(() => { statusClock.value = new Date(); }, 60000); });
+onBeforeUnmount(() => window.clearInterval(statusTimer));
+const sourceRows = computed(() => describeSources(manifest.value));
+const globalDataFreshness = computed(() => marketStatus(manifest.value, globalMarketDate.value, statusClock.value));
 const globalFreshnessMessage = computed(() => {
   if (globalDataFreshness.value.isStale) {
     return `目前資料停在 ${globalDataFreshness.value.marketDate ?? '未知日期'}，本頁僅供回看，不作為今日選股依據。`;
   }
 
+  if (globalDataFreshness.value.reason) return globalDataFreshness.value.reason;
   if (globalDataFreshness.value.isWarning) {
     return '資料尚在更新，請稍後再確認最新數值。';
   }
@@ -434,7 +436,7 @@ const footerStats = computed(() => [
 ]);
 
 onMounted(() => {
-  loadGlobalData();
+  loadGlobalData('shell');
 
   if (typeof window !== 'undefined') {
     const storedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
@@ -698,13 +700,25 @@ watch(
         </div>
       </div>
       <div class="global-data-status-side">
-        <DataFreshnessBadge
+        <DataFreshnessBadge v-if="!globalDataFreshness.isWarning"
           :generated-at="dashboard?.generatedAt ?? manifest?.generatedAt"
           :market-date="globalMarketDate"
           size="compact"
         />
-        <RouterLink class="global-data-status-link" to="/event-stats">查看更新紀錄</RouterLink>
+        <button type="button" class="global-data-status-link" aria-controls="source-health" :aria-expanded="showSources" @click="showSources = !showSources">{{ showSources ? '收起來源' : '查看各來源狀態' }}</button>
       </div>
+    </section>
+
+    <section v-if="showSources" id="source-health" class="ir-surface" aria-label="資料來源與日期">
+      <h2>各來源狀態</h2>
+      <p>本次整理 {{ generatedAtText }} · 以下為來源資料日，未標日期的項目依各檔揭露為準。</p>
+      <div class="source-grid">
+        <article v-for="row in sourceRows" :key="row.key">
+          <strong>{{ row.label }}</strong><span :class="{ delayed: row.status !== 'healthy' }">{{ row.text }}</span>
+          <time>{{ row.date || '各檔不同' }}</time><small>{{ row.note || row.source }}</small>
+        </article>
+      </div>
+      <p v-if="manifest?.historyGaps?.radar?.missing?.length">選股歷史缺 {{ manifest.historyGaps.radar.missing.length }} 個交易日，從 {{ manifest.historyGaps.radar.consecutiveFrom }} 起有連續紀錄。</p>
     </section>
 
     <main class="app-main mx-auto w-full">
@@ -901,3 +915,16 @@ watch(
     </nav>
   </div>
 </template>
+
+<style scoped>
+.global-data-status-link { appearance:none; padding:6px 12px; border:1px solid var(--ir-line); background:var(--ir-surface); color:var(--ir-brand); cursor:pointer; border-radius:9px; font-family:inherit; }
+.global-data-status-link:hover, .global-data-status-link[aria-expanded=true] { background:var(--ir-row-hover); }
+#source-health { width: min(1388px, 96%); margin: 10px auto; padding:16px; font-size:.82rem; }
+#source-health h2 { font-size:1.05rem; font-weight:700; }
+#source-health p { margin:6px 0; color:var(--ir-soft); }
+.source-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr)); gap:8px 18px; }
+.source-grid article { display:grid; grid-template-columns:auto 1fr; align-items:center; gap:3px 10px; padding:9px 0; border-top:1px solid var(--ir-line); }
+.source-grid span, .source-grid small { text-align:right; overflow-wrap:anywhere; color:var(--ir-brand); }
+.source-grid small { color:var(--ir-soft); }
+.source-grid .delayed { color:var(--ir-up, #b34620); font-weight:700; }
+</style>

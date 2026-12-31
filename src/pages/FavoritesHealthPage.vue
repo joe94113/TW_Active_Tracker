@@ -5,15 +5,18 @@ import StatusCard from '../components/StatusCard.vue';
 import { useFavoriteStocks } from '../composables/useFavoriteStocks';
 import { useGlobalData } from '../composables/useGlobalData';
 import { useSeoMeta } from '../composables/useSeoMeta';
-import { fetchJson } from '../lib/api';
-import { buildEventPerformanceOverview } from '../lib/eventStats';
+import { fetchOptionalJson } from '../lib/api';
+import { buildEventPerformanceOverview, loadEventDetail } from '../lib/eventStats';
+import { priceLabel } from '../lib/watchboard';
 import { formatDate, formatLots, formatNumber, formatPercent } from '../lib/formatters';
 import { buildSummaryHealthScore, buildSummaryOverheatWarnings } from '../lib/stockHealth';
 import { createStockRoute } from '../lib/stockRouting';
 import { createStockCodeMap, mergeStockUniverse } from '../lib/stockUniverse';
 
 const { favoriteCodes } = useFavoriteStocks();
-const { stockList, stockSearchList, isLoading, errorMessage, loadGlobalData } = useGlobalData();
+const { dashboard, stockList, stockSearchList, isLoading, errorMessage, loadGlobalData } = useGlobalData();
+const closedDate = computed(() => dashboard.value?.市場總覽?.盤後資料日期);
+const disclosures = ref({});
 
 const detailMap = ref(new Map());
 const isDetailLoading = ref(false);
@@ -28,7 +31,9 @@ const favoriteSummaries = computed(() =>
     .map((item) => {
       const health = buildSummaryHealthScore(item);
       const warnings = buildSummaryOverheatWarnings(item);
-      const eventOverview = buildEventPerformanceOverview(detailMap.value.get(item.code));
+      const eventOverview = buildEventPerformanceOverview(detailMap.value.get(item.code), {
+        disclosures: disclosures.value[item.code], closedDate: closedDate.value,
+      });
 
       return {
         ...item,
@@ -65,7 +70,7 @@ const favoritesOverviewCards = computed(() => {
     {
       title: '事件統計偏正面',
       value: `${formatNumber(eventPositiveCount, 0)} 檔`,
-      note: '近 8 次月營收 / 財報事件後，5 日平均反應仍偏正面的自選股',
+      note: '月營收或財報實際公告後，至少一組 5 日平均報酬為正。未納入估算日期。',
       tone: eventPositiveCount > 0 ? 'up' : 'neutral',
     },
   ];
@@ -83,7 +88,8 @@ const pageSeo = computed(() => ({
 useSeoMeta(pageSeo);
 
 onMounted(async () => {
-  await loadGlobalData();
+  await Promise.all([loadGlobalData(), fetchOptionalJson('data/events/disclosures.json')
+    .then(data => { disclosures.value = data?.byCode ?? {}; }).catch(() => {})]);
   await loadFavoriteDetails();
 });
 
@@ -107,7 +113,7 @@ async function loadFavoriteDetails() {
     const entries = await Promise.all(
       favoriteCodes.value.map(async (code) => {
         try {
-          const detail = await fetchJson(`data/stocks/${code}.json`);
+          const detail = await loadEventDetail(stockMap.value.get(code));
           return [code, detail];
         } catch {
           return [code, null];
@@ -180,7 +186,7 @@ function getWarningTone(item) {
             <div class="panel-header">
               <div>
                 <h2 class="panel-title">自選股總覽</h2>
-                <p class="panel-subtitle">先看體檢、過熱提醒與法人方向，再決定隔日追蹤順序。</p>
+                <p class="panel-subtitle">行情日期逐檔標示。事件統計只採實際公告，從公告後首個交易日收盤起算，收盤資料截至 {{ formatDate(closedDate) }}。</p>
               </div>
             </div>
 
@@ -195,7 +201,8 @@ function getWarningTone(item) {
                 <div class="radar-stock-head">
                   <div>
                     <strong>{{ item.code }} {{ item.name }}</strong>
-                    <p class="muted">{{ item.industryName || '台股個股' }}</p>
+                    <p class="muted">{{ item.industryName || '台股個股' }} · 行情 {{ formatDate(item.priceDate) }}</p>
+                    <p v-if="item.institutionalDate" class="muted">法人 {{ formatDate(item.institutionalDate) }}</p>
                   </div>
                   <div class="radar-stock-chip-stack">
                     <span class="meta-chip" :class="`is-${getHealthTone(item)}`">體檢 {{ item.healthScore }}</span>
@@ -210,7 +217,7 @@ function getWarningTone(item) {
 
                 <div class="radar-stock-metrics">
                   <div>
-                    <span>收盤</span>
+                    <span>{{ priceLabel(item.priceDate, closedDate) }}</span>
                     <strong>{{ formatNumber(item.close) }}</strong>
                   </div>
                   <div>
@@ -242,16 +249,16 @@ function getWarningTone(item) {
                 <div v-if="item.eventOverview.length" class="favorites-event-preview">
                   <article v-for="entry in item.eventOverview" :key="`${item.code}-${entry.key}`" class="sub-panel favorites-event-card">
                     <strong>{{ entry.title }}</strong>
-                    <p class="muted">{{ entry.sampleCount }} 次樣本</p>
+                    <p class="muted">最近 {{ formatDate(entry.latestSample?.eventDate) }}</p>
                     <div class="compact-grid">
                       <div>
-                        <span>3 日</span>
+                        <span>3 日 · {{ entry.metrics[3].sampleCount }} 次</span>
                         <strong :class="{ 'text-up': (entry.metrics[3]?.averageReturn ?? 0) > 0, 'text-down': (entry.metrics[3]?.averageReturn ?? 0) < 0 }">
                           {{ formatPercent(entry.metrics[3]?.averageReturn) }}
                         </strong>
                       </div>
                       <div>
-                        <span>5 日</span>
+                        <span>5 日 · {{ entry.metrics[5].sampleCount }} 次</span>
                         <strong :class="{ 'text-up': (entry.metrics[5]?.averageReturn ?? 0) > 0, 'text-down': (entry.metrics[5]?.averageReturn ?? 0) < 0 }">
                           {{ formatPercent(entry.metrics[5]?.averageReturn) }}
                         </strong>
@@ -259,6 +266,7 @@ function getWarningTone(item) {
                     </div>
                   </article>
                 </div>
+                <p v-else-if="!isDetailLoading" class="muted">尚無可核實的公告與收盤價配對。</p>
               </RouterLink>
             </div>
           </section>

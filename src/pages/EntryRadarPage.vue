@@ -118,7 +118,7 @@ useSeoMeta(computed(() => ({
 })));
 
 onMounted(async () => {
-  await loadGlobalData();
+  await loadGlobalData('shell');
   await loadEntryRadar();
 });
 

@@ -13,17 +13,11 @@ const nowTick = ref(Date.now());
 let timerId = null;
 
 const SCHEDULED_SLOTS = [
-  { hour: 9, minute: 15 },
-  { hour: 10, minute: 0 },
-  { hour: 11, minute: 0 },
-  { hour: 12, minute: 0 },
-  { hour: 13, minute: 0 },
-  { hour: 13, minute: 45 },
-  { hour: 14, minute: 0 },
-  { hour: 14, minute: 30 },
-  { hour: 14, minute: 50 },
-  { hour: 15, minute: 20 },
-  { hour: 18, minute: 35 },
+  ...[9,10,11,12].flatMap(hour => [7,22,37,52].map(minute => ({hour, minute}))),
+  ...['13:07','13:22','14:57','15:20','15:47','16:17','17:17','18:35','19:30','20:10','20:40','21:03'].map(text => {
+    const [hour, minute] = text.split(':').map(Number);
+    return {hour, minute};
+  }),
 ];
 
 function parseDateString(value) {
@@ -146,7 +140,7 @@ const freshness = computed(() => {
     ? `資料日 ${formatDate(marketDateKey)} · ${buildAgeLabel(daysOld, generatedAt)}`
     : buildAgeLabel(daysOld, generatedAt);
   const nextUpdate = nextSlot
-    ? `預計 ${toTaipeiDate(nextSlot) === todayKey ? `${formatDateTime(nextSlot).slice(-5)} 起更新` : '下個交易日 09:15 起更新'}`
+    ? `預計 ${toTaipeiDate(nextSlot) === todayKey ? `${formatDateTime(nextSlot).slice(-5)} 起更新` : '下個交易日 09:07 起更新'}`
     : '預計下個交易日更新';
 
   return {

@@ -9,7 +9,7 @@ import { formatNumber, formatPercent } from '../lib/formatters';
 
 const router = useRouter();
 const route = useRoute();
-const { stockList, stockSearchList, etfOverviewList, loadGlobalData } = useGlobalData();
+const { stockList, stockSearchList, compact, etfOverviewList, loadGlobalData } = useGlobalData();
 
 const hostRef = ref(null);
 const query = ref('');
@@ -21,7 +21,7 @@ let searchTimer = null;
 let handleOutsideClick = null;
 
 onMounted(() => {
-  loadGlobalData();
+  loadGlobalData('shell');
 
   handleOutsideClick = (event) => {
     if (!hostRef.value?.contains(event.target)) {
@@ -67,7 +67,7 @@ const localSearchUniverse = computed(() => {
     });
   }
 
-  for (const item of stockSearchList.value ?? []) {
+  for (const item of stockSearchList.value.length ? stockSearchList.value : compact.value) {
     const code = normalizeCode(item?.code);
     if (!code) continue;
     map.set(code, {

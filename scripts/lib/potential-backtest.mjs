@@ -121,7 +121,7 @@ function isBreakout(bars, index) {
   return current.volume * LOOKBACK > totalVolume * 2;
 }
 
-function evaluate(bars, calendar, index, days) {
+function evaluate(bars, calendar, index, days, factors) {
   const entry = index + 1;
   const exit = entry + days;
   const base = bars?.[entry]?.close;
@@ -130,14 +130,17 @@ function evaluate(bars, calendar, index, days) {
   if (!positive(base) || !positive(marketBase) || !positive(marketEnd)) return null;
 
   let peak = base;
+  let scale = 1;
   let maxDrawdown = 0;
   for (let i = entry; i <= exit; i++) {
     const bar = bars[i];
     if (!positive(bar?.close) || bar.volume === 0) return null;
-    peak = Math.max(peak, bar.close);
-    maxDrawdown = Math.min(maxDrawdown, (bar.close / peak - 1) * 100);
+    if (i > entry && factors) scale *= factors.get(calendar[i].date) ?? 1;
+    const price = bar.close * scale;
+    peak = Math.max(peak, price);
+    maxDrawdown = Math.min(maxDrawdown, (price / peak - 1) * 100);
   }
-  const change = (bars[exit].close / base - 1) * 100;
+  const change = (bars[exit].close * scale / base - 1) * 100;
   return {
     entryDate: calendar[entry].date,
     exitDate: calendar[exit].date,
@@ -148,6 +151,7 @@ function evaluate(bars, calendar, index, days) {
 }
 
 function summarize(events, days) {
+  const declines = [];
   let count = 0;
   let pending = 0;
   let wins = 0;
@@ -159,12 +163,16 @@ function summarize(events, days) {
     if (result === undefined) pending++;
     if (!result) continue;
     count++;
+    declines.push(result.maxDrawdown);
     if (result.change > 0) wins++;
     total += result.change;
     excess += result.excess;
     maxDrawdown = Math.min(maxDrawdown, result.maxDrawdown);
   }
+  declines.sort((a, b) => a - b);
+  const middle = Math.floor(count / 2);
   return {
+    medianDrawdown: count ? round((declines[middle] + declines[Math.floor((count - 1) / 2)]) / 2) : null,
     days,
     count,
     pending,
@@ -214,6 +222,7 @@ export function buildPotentialBacktest({
   reconstructed = [],
   previous = null,
   recordToday = true,
+  adjustments,
 } = {}) {
   const snapshots = mergeSnapshots(previous, marketDate, recordToday, items);
   const sessions = new Map();
@@ -234,9 +243,17 @@ export function buildPotentialBacktest({
     aligned.set(code, { code, name: stock.name || code, bars });
   }
 
+  const adjusted = adjustments?.start <= calendar[0]?.date && adjustments.end === calendar.at(-1)?.date && adjustments.rows?.length;
+  const factors = new Map();
+  if (adjusted) for (const [code,date,scale] of adjustments.rows) {
+    if (!positive(scale)) continue;
+    if (!factors.has(code)) factors.set(code, new Map());
+    factors.get(code).set(date, scale);
+  }
   const groupsByKey = new Map(GROUPS.map(({ key }) => [key, []]));
   function addEvent(group, index, item, bars, saveOutcome = false) {
     const event = { date: calendar[index].date, code: item.code, name: item.name, key: group.key, label: group.label };
+    if (adjusted) event.adjusted = {};
     if (canReconstruct(group.key)) event.source = saveOutcome ? 'snapshot' : 'reconstructed';
     for (const days of PERIODS) {
       const exit = index + 1 + days;
@@ -245,6 +262,8 @@ export function buildPotentialBacktest({
       const usable = saved?.entryDate === calendar[index + 1].date && saved?.exitDate === calendar[exit].date &&
         [saved.change, saved.excess, saved.maxDrawdown].every(Number.isFinite);
       event[days] = usable ? saved : evaluate(bars, calendar, index, days);
+      if (adjusted) event.adjusted[days] = !event[days] || !factors.has(item.code)
+        ? event[days] : evaluate(bars, calendar, index, days, factors.get(item.code));
       // Keep known results if the stock later falls out of the coverage universe.
       if (saveOutcome && event[days]) {
         item.performance ??= {};
@@ -277,6 +296,7 @@ export function buildPotentialBacktest({
       startDate: (group.key === 'breakout' ? calendar[LOOKBACK]?.date : available[0]?.date) ?? null,
       stats: PERIODS.map((days) => summarize(events, days)),
     };
+    if (adjusted) result.adjustedStats = PERIODS.map(days => summarize(events.map(e => e.adjusted), days));
     if (canReconstruct(group.key)) {
       const historical = events.filter((event) => event.source === 'reconstructed');
       result.reconstructedCount = historical.length;
@@ -298,7 +318,7 @@ export function buildPotentialBacktest({
         '訊號在收盤後確定，以次一交易日收盤為基準，再過 20 或 60 個交易日計算報酬。超額報酬扣除同期加權指數漲跌幅，勝率為正報酬占比。',
         '最大回撤取每日收盤價從前高至後續低點的最大跌幅。各組列單筆最深回撤，明細列最長已滿期區間。',
         '同一檔連日入選會分次計算。未滿期或缺報價者不納入平均，明細依訊號及到期狀態抽樣。',
-        '依日線原始收盤價計算，除權息及分割可能影響結果，未扣稅費及滑價。歷史資料涵蓋有限，可能有存續偏誤。',
+        '原始價格受除權息及分割影響。還原模式依兩交易所除權息前收盤價及參考價調整持有期，未涵蓋另行分割或減資。訊號、明細與大盤基準維持原值，未扣稅費及滑價。歷史資料涵蓋有限，可能有存續偏誤。',
         '提前布局與突破確認優先採用實際盤後紀錄，缺少整日紀錄才依當時資料重建。歷史法人或營收資料不足時，涵蓋範圍可能較小。優先研究只看實際留存的分數。',
       ],
       groups,

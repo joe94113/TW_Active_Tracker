@@ -6,7 +6,9 @@ import { readdir } from 'node:fs/promises';
 import vm from 'node:vm';
 import * as XLSX from 'xlsx';
 import { fetchFhWorkbook, isFhWorkbook } from './lib/fh-etf.mjs';
+import { refreshDisclosures } from './lib/event-disclosures.mjs';
 import { fetchCapitalPortfolio, isCapitalPortfolio } from './lib/capital-etf.mjs';
+import { dividendCategory, loadDividendPortfolios, validDividendPortfolio } from './lib/high-dividend-etfs.mjs';
 import {
   buildIndicatorRows,
   buildTechnicalSignalSummary,
@@ -34,11 +36,13 @@ import { mergeBrokerBranchHistory } from './lib/broker-branch-history.mjs';
 import { buildGlobalMarketsDashboard, GLOBAL_MARKET_SYMBOLS } from './lib/global-markets.mjs';
 import { buildSelectionRadar } from './lib/selection-radar.mjs';
 import { buildEntryRadar } from './lib/entry-radar.mjs';
-import { refreshPotentialRadar } from './lib/potential-pipeline.mjs';
+import { fetchReleases, collectResearch, backfillReleases } from './lib/official-research.mjs';
+import { mergeStored, markGaps, compactSearch, scanSummary } from './lib/market-audit.mjs';
+import { closedBenchmark, refreshPotentialRadar } from './lib/potential-pipeline.mjs';
 import { refreshSerenityIfNeeded, usableSerenity } from './lib/serenity-refresh.mjs';
 import { misTradePrice } from '../src/lib/misTrade.js';
 import { buildWatchGroups } from './lib/watch-groups.mjs';
-import { buildBrokerBranchRadar } from './lib/broker-branch-radar.mjs';
+import { refreshBrokerBranchDay } from './lib/broker-branch-daily.mjs';
 import { createResilientRequester } from './lib/resilient-request.mjs';
 import { createDeployedCacheReader } from './lib/deployed-cache.mjs';
 import {
@@ -3582,7 +3586,7 @@ function buildMarketObservationSummary({ 大盤摘要, 近五日節奏, 熱門�
   return 摘要.slice(0, 5);
 }
 
-async function fetchMarketOverview(優先日期 = null, 既有市場總覽 = null) {
+async function fetchMarketOverview(優先日期 = null, 既有市場總覽 = null, pairedRetry = false) {
   const 查詢日期物件 = createTaipeiNoonDate(優先日期);
   const 今日查詢字串 = formatDateQuery(查詢日期物件);
   const [
@@ -3616,6 +3620,9 @@ async function fetchMarketOverview(優先日期 = null, 既有市場總覽 = nul
     fetchJsonOrFallback('https://openapi.twse.com.tw/v1/fund/MI_QFIIS_cat', [], 'TWSE OpenAPI MI_QFIIS_cat'),
     fetchJsonOrFallback('https://openapi.twse.com.tw/v1/fund/MI_QFIIS_sort_20', [], 'TWSE OpenAPI MI_QFIIS_sort_20'),
   ]);
+  if (pairedRetry && (盤後總覽結果?.date !== 優先日期 || !盤後總覽結果.stockRows?.length)) {
+    throw new Error('缺少同日期上市行情，停止發布');
+  }
   const indexRows = 盤後總覽結果?.indexRows?.length ? 盤後總覽結果.indexRows : indexRowsOpenApi;
   const hotRows = 盤後熱門股結果?.length ? 盤後熱門股結果 : hotRowsOpenApi;
   const stockRows = 盤後總覽結果?.stockRows?.length ? 盤後總覽結果.stockRows : stockRowsOpenApi;
@@ -3647,7 +3654,7 @@ async function fetchMarketOverview(優先日期 = null, 既有市場總覽 = nul
       成交值: toNumber(item.TradeValue),
       成交筆數: toNumber(item.Transaction),
     }))
-    .filter((item) => item.日期)
+    .filter((item) => item.日期 && (!pairedRetry || item.日期 <= 優先日期))
     .sort((left, right) => left.日期.localeCompare(right.日期))
     .slice(-5);
   const 端點節奏日期 = new Set(端點近五日節奏.map((item) => item.日期));
@@ -3702,6 +3709,22 @@ async function fetchMarketOverview(優先日期 = null, 既有市場總覽 = nul
       readJsonIfExists(path.join(資料目錄, 'stocks', 'search.json')),
     ]),
   });
+  if (!上櫃行情.rows.length) {
+    // TWSE may finalize before TPEx. Only rebuild the pair on the last
+    // published common day. Never backdate an intraday or single-venue row.
+    const previous = 既有市場總覽?.盤後資料日期;
+    if (!pairedRetry && previous && previous < 盤後資料日期 && 近五日節奏.at(-2)?.日期 === previous) {
+      const pair = await fetchMarketOverview(previous, 既有市場總覽, true);
+      const health = pair.市場總覽.sourceHealth;
+      health.status = 'partial';
+      health.requestedMarketDate = 盤後資料日期;
+      health.missingDatasets.push(盤後資料日期 + ' 上櫃收盤待公布');
+      pair.市場總覽.stale = true;
+      console.warn('[等待完整收盤] ' + 盤後資料日期 + ' 上櫃報表未齊，上市與上櫃同步採 ' + previous);
+      return pair;
+    }
+    throw new Error('上櫃行情缺少同日有效資料，禁止發布縮水名單 ' + 盤後資料日期);
+  }
   const 上櫃個股 = 上櫃行情.rows.map(buildTpexStockMarketData);
   const 全部個股 = mergeMarketStockRows(上市個股, 上櫃個股);
   const 個股索引 = new Map(全部個股.map((item) => [item.代號, item]));
@@ -3808,7 +3831,7 @@ async function fetchMarketOverview(優先日期 = null, 既有市場總覽 = nul
     const 即時大盤快照 = 即時大盤結果.status === 'fulfilled' ? 即時大盤結果.value : null;
     const 即時個股快照 = 即時個股結果.status === 'fulfilled' ? 即時個股結果.value : new Map();
 
-    if (即時大盤快照) {
+    if (即時大盤快照?.marketDate > 盤後資料日期) {
       大盤摘要.資料日期 = 即時大盤快照.marketDate ?? 大盤摘要.資料日期;
       大盤摘要.加權指數 = 即時大盤快照.lastPrice ?? 大盤摘要.加權指數;
       大盤摘要.漲跌點數 = 即時大盤快照.change ?? 大盤摘要.漲跌點數;
@@ -3833,7 +3856,8 @@ async function fetchMarketOverview(優先日期 = null, 既有市場總覽 = nul
 
     for (const key of ['熱門股', '成交排行', '強勢股']) {
       const 原始列表 = key === '熱門股' ? 熱門股 : key === '成交排行' ? 成交排行 : 強勢股;
-      const 覆蓋後列表 = 原始列表.map((item) => applyMisSnapshotToRankItem(item, 即時個股快照));
+      const 覆蓋後列表 = 原始列表.map((item) => 即時個股快照.get(item.代號)?.marketDate > 盤後資料日期
+        ? applyMisSnapshotToRankItem(item, 即時個股快照) : item);
 
       if (key === '熱門股') {
         熱門股.splice(0, 熱門股.length, ...覆蓋後列表);
@@ -4884,37 +4908,11 @@ function buildActiveEtfOverview(successes, pending) {
   };
 }
 
-function isHealthyBrokerBranchSnapshot(snapshot) {
-  const blockedStatuses = new Set(['failed', 'unavailable']);
-  return Boolean(
-    snapshot &&
-    !blockedStatuses.has(snapshot?.sourceHealth?.status) &&
-    snapshot?.coverage?.qualityGate?.shouldReplaceExisting !== false &&
-    (snapshot?.summary?.stockCoverageCount ?? 0) > 0 &&
-    Array.isArray(snapshot?.topBranches) &&
-    snapshot.topBranches.length > 0,
-  );
-}
-
-function markBrokerBranchCache(snapshot, { marketDate, stale, reason }) {
-  return {
-    ...snapshot,
-    stale,
-    sourceHealth: {
-      ...(snapshot?.sourceHealth ?? {}),
-      status: stale ? 'stale' : 'healthy',
-      source: 'deployed-cache',
-      dataDate: snapshot?.marketDate ?? null,
-      requestedMarketDate: marketDate ?? null,
-      cacheHit: true,
-      ...(reason ? { reason } : {}),
-    },
-  };
-}
 
 async function fetchTaiwanHighDividendEtfList() {
   const payload = await fetchJson('https://www.twse.com.tw/zh/ETFReport/ETFWeekly?date=&response=json');
   const rows = Array.isArray(payload?.data) ? payload.data : [];
+  const weeklyDate = convertRocDateToIso(payload?.title?.match(/資料截至\s*(\d+)年(\d+)月(\d+)日/)?.slice(1).join('/'));
 
   return rows
     .map((row) => {
@@ -4928,6 +4926,7 @@ async function fetchTaiwanHighDividendEtfList() {
       return {
         code,
         name,
+        weeklyDate,
         tradeValue: toNumber(row?.[2]),
         tradeVolume: toNumber(row?.[3]),
         transactions: toNumber(row?.[4]),
@@ -4936,6 +4935,41 @@ async function fetchTaiwanHighDividendEtfList() {
     })
     .filter(Boolean)
     .sort((left, right) => (right.tradeValue ?? 0) - (left.tradeValue ?? 0) || left.code.localeCompare(right.code));
+}
+
+export async function refreshHighDividendPortfolios({
+  today = formatTaipeiDate(new Date()), caches,
+} = {}) {
+  const relative = 'data/etfs/high-dividend-holdings.json';
+  const saved = caches ?? await Promise.all([
+    readDeployedOrLocalJson(relative, { remoteAttempts: 1, remoteTimeoutMs: 8000 }).catch(() => null),
+    readJsonIfExists(path.join(ETF資料目錄, 'high-dividend-holdings.json')).catch(() => null),
+  ]);
+  const rows = await fetchTaiwanHighDividendEtfList().catch(error => {
+    console.warn('[TWSE ETFWeekly] ' + error.message);
+    return [];
+  });
+  const previous = saved.map(cache => cache?.universe).filter(rows => rows?.length)
+    .sort((a, b) => String(b[0].weeklyDate).localeCompare(String(a[0].weeklyDate)))[0];
+  const universe = rows.length ? rows : previous ?? [];
+  const output = await loadDividendPortfolios({
+    universe, today, caches: saved, parseKgi: parseKgiHoldingTable,
+    fetchLatest: async etf => {
+      if (etf.provider !== 'unity') return fetchEtfSnapshot(etf);
+      const data = parseUnityHiddenData(await fetchUnityEtfPage(etf.sourceUrl), 'DataAsset');
+      const rows = data.find(row => row.FundCode === '46YTW' && row.AssetCode === 'ST')?.Details ?? [];
+      const dates = new Set(rows.map(row => row.TranDate?.split('T')[0]));
+      if (dates.size !== 1 || !rows.every(row => row.FundCode === '46YTW')) throw new Error('統一基金代號或資料日不一致');
+      return { code: etf.code, disclosureDate: [...dates][0], holdings: rows.map(row => ({
+        code: compactText(row.DetailCode).replace(/ TT$/, ''), name: compactText(row.DetailName),
+        shares: row.Share, weight: row.NavRate,
+      })) };
+    },
+    request: (url, options, type, referer) => requestWithRetry(url, {
+      ...options, headers: { 'user-agent': 使用者代理, referer, ...options?.headers },
+    }, { 回應類型: type, 重試次數: 2, 逾時毫秒: 12000 }),
+  });
+  return { ...output, universe, weeklyCached: !rows.length };
 }
 
 function buildHighDividendEtfChangeItem(item, stockSummaryMap) {
@@ -5007,8 +5041,8 @@ function aggregateHighDividendEtfChanges(ETF結果, stockSummaryMap, fieldNames)
     .map((item) => ({
       ...buildHighDividendEtfChangeItem(item, stockSummaryMap),
       etfCount: item.etfCount,
-      sharesDeltaTotal: item.sharesDeltaTotal || null,
-      weightDeltaTotal: item.weightDeltaTotal || null,
+      sharesDeltaTotal: item.sharesDeltaTotal,
+      weightDeltaTotal: item.weightDeltaTotal,
       etfs: item.etfs.sort(
         (left, right) => Math.abs(right.weightDelta ?? 0) - Math.abs(left.weightDelta ?? 0) || (right.sharesDelta ?? 0) - (left.sharesDelta ?? 0),
       ),
@@ -5022,10 +5056,47 @@ function aggregateHighDividendEtfChanges(ETF結果, stockSummaryMap, fieldNames)
     .slice(0, 24);
 }
 
-function buildHighDividendEtfFlowRadar({ trackedEtfs, etfResults, stockSummaries, universe, generatedAt, marketDate }) {
-  const trackedHighDividendEtfs = trackedEtfs.filter((item) => isHighDividendEtfName(item.fullName ?? item.name));
+export function buildHighDividendEtfFlowRadar({ trackedEtfs = 追蹤ETF清單, etfResults = [], stockSummaries, portfolios, generatedAt, marketDate }) {
+  const { universe, results, weeklyCached } = portfolios;
+  const today = formatTaipeiDate(new Date(generatedAt));
+  const eligible = new Set(universe.filter(row => dividendCategory(row) === '台股').map(row => row.code));
+  const trackedHighDividendEtfs = [...new Map([...trackedEtfs, ...results.map(row => row.etf)]
+    .filter(row => eligible.has(row.code)).map(row => [row.code, row])).values()];
   const trackedMap = new Map(trackedHighDividendEtfs.map((item) => [item.code, item]));
-  const resultMap = new Map(etfResults.map((item) => [item.etf.code, item]));
+  const resultMap = new Map();
+  for (const result of [...etfResults, ...results]) {
+    const { etf, snapshot, previous } = result;
+    if (!trackedMap.has(etf.code)) continue;
+    const stocks = value => value && { ...value, holdings: value.holdings?.filter(row => isCommonStockCode(row.code)) };
+    const current = stocks(snapshot);
+    const prior = stocks(previous);
+    const weightsOnly = etf.provider === 'cathay';
+    const valid = validDividendPortfolio(current, today, weightsOnly);
+    const comparable = valid && !weightsOnly && validDividendPortfolio(prior, today) && prior.disclosureDate < current.disclosureDate;
+    const diff = comparable ? createHoldingDiff(prior, current) : null;
+    if (diff) {
+      // Changes in market price can change a weight without a share changing hands.
+      diff.increased = diff.increased.filter(row => row.sharesDelta > 0);
+      diff.decreased = diff.decreased.filter(row => row.sharesDelta < 0);
+      diff.summary = summarizeDiff(diff);
+    }
+    const stale = Boolean(result.stale || snapshot?.stale);
+    const status = !valid ? '未取得完整、可驗證的股票明細' : weightsOnly ? '僅公開權重，缺少股數'
+      : diff ? '兩期股數可比較' : '僅一期有效持股，等待另一個資料日';
+    resultMap.set(etf.code, { etf, snapshot: valid ? current : null, diff, stale,
+      trackingStatus: (valid && stale ? '沿用快取，' : '') + status });
+  }
+  const periods = new Map();
+  for (const result of resultMap.values()) {
+    if (!result.diff || result.stale) continue;
+    const key = result.diff.fromDisclosureDate + '/' + result.diff.toDisclosureDate;
+    if (!periods.has(key)) periods.set(key, []);
+    periods.get(key).push(result);
+  }
+  const samePeriod = [...periods.values()].sort((a, b) => b.length - a.length ||
+    b[0].diff.toDisclosureDate.localeCompare(a[0].diff.toDisclosureDate) ||
+    b[0].diff.fromDisclosureDate.localeCompare(a[0].diff.fromDisclosureDate))[0] ?? [];
+  const included = new Set(samePeriod.map(row => row.etf.code));
   const stockSummaryMap = new Map(stockSummaries.map((item) => [item.code, item]));
   const comparisonResults = trackedHighDividendEtfs.map((etf) => {
     const result = resultMap.get(etf.code);
@@ -5060,6 +5131,9 @@ function buildHighDividendEtfFlowRadar({ trackedEtfs, etfResults, stockSummaries
       sourceName: etf.sourceName,
       sourceUrl: etf.sourceUrl,
       disclosureDate: result?.snapshot?.disclosureDate ?? null,
+      reportDate: result?.snapshot?.reportDate ?? null,
+      trackingStatus: result?.trackingStatus ?? '持股資料無法取得',
+      included: included.has(etf.code),
       fromDisclosureDate: result?.diff?.fromDisclosureDate ?? null,
       toDisclosureDate: result?.diff?.toDisclosureDate ?? null,
       comparisonReady: Boolean(result?.diff?.comparisonReady),
@@ -5082,23 +5156,28 @@ function buildHighDividendEtfFlowRadar({ trackedEtfs, etfResults, stockSummaries
       return {
         ...item,
         isTracked: Boolean(trackedEtf),
+        category: dividendCategory(item),
+        sourceUrl: trackedEtf?.sourceUrl ?? null,
+        included: included.has(item.code),
         providerLabel: trackedEtf?.providerLabel ?? null,
         detailAvailability: result?.snapshot ? 'full' : 'market',
-        trackingStatus: trackedEtf?.trackingStatus ?? '官方名單已收錄，持股異動待串接',
+        trackingStatus: eligible.has(item.code)
+          ? result?.trackingStatus ?? (trackedEtf ? '持股資料無法取得' : '尚無可驗證的持股來源')
+          : dividendCategory(item) + '，不納入台股換股比較',
         latestDisclosureDate: result?.snapshot?.disclosureDate ?? null,
         comparisonReady: Boolean(result?.diff?.comparisonReady),
       };
     })
     .sort(
       (left, right) =>
-        Number(right.isTracked) - Number(left.isTracked) ||
+        Number(right.included) - Number(left.included) || Number(right.comparisonReady) - Number(left.comparisonReady) ||
+        Number(right.category === '台股') - Number(left.category === '台股') ||
         (right.tradeValue ?? 0) - (left.tradeValue ?? 0) ||
         left.code.localeCompare(right.code),
     );
 
-  const comparisonReadyResults = etfResults.filter((item) => trackedMap.has(item.etf.code) && item.diff?.comparisonReady);
-  const aggregateBuys = aggregateHighDividendEtfChanges(comparisonReadyResults, stockSummaryMap, ['added', 'increased']);
-  const aggregateSells = aggregateHighDividendEtfChanges(comparisonReadyResults, stockSummaryMap, ['removed', 'decreased']);
+  const aggregateBuys = aggregateHighDividendEtfChanges(samePeriod, stockSummaryMap, ['added', 'increased']);
+  const aggregateSells = aggregateHighDividendEtfChanges(samePeriod, stockSummaryMap, ['removed', 'decreased']);
   const latestDisclosureDate = comparisonResults
     .map((item) => item.disclosureDate)
     .filter(Boolean)
@@ -5111,15 +5190,21 @@ function buildHighDividendEtfFlowRadar({ trackedEtfs, etfResults, stockSummaries
     marketDate,
     latestDisclosureDate,
     marketHighDividendEtfCount: officialUniverse.length,
+    domesticCount: eligible.size,
+    weeklyDate: universe[0]?.weeklyDate ?? null,
+    weeklyCached,
+    aggregateCount: samePeriod.length,
+    aggregateFrom: samePeriod[0]?.diff.fromDisclosureDate ?? null,
+    aggregateTo: samePeriod[0]?.diff.toDisclosureDate ?? null,
     trackedHighDividendEtfCount: trackedHighDividendEtfs.length,
     comparisonReadyCount: comparisonResults.filter((item) => item.comparisonReady).length,
     officialUniverse,
     aggregateBuys,
     aggregateSells,
-    trackedEtfs: comparisonResults,
+    trackedEtfs: comparisonResults.sort((a, b) => Number(b.included) - Number(a.included) || Number(b.comparisonReady) - Number(a.comparisonReady) || a.code.localeCompare(b.code)),
     notes: [
       '高股息 ETF 名單來自 TWSE ETFWeekly，依名稱中的高息 / 高股息 / 入息 / 收益 / 豐收 / 鑫收等關鍵字過濾。',
-      '買進 / 賣出共識目前只統計站上已串接持股異動資料的高股息 / 收益型 ETF。',
+      '只彙總起訖日完全相同且涵蓋最多基金的一組，排除沿用快取、僅權重變化及非台股基金。持股變動可能與申購、贖回有關。',
       '股票補充欄位會同步帶入股價、20 日表現、外資 / 投信五日與近期技術面，方便判斷是不是值得再追。',
     ],
   };
@@ -6841,10 +6926,11 @@ async function main() {
   );
 
   try {
-    const 即時個股索引 = await fetchMisStockSnapshotsBatch(個股候選清單.map((item) => item.code));
+    const 即時個股索引 = 市場總覽.盤後資料日期 < formatTaipeiDate(現在)
+      ? await fetchMisStockSnapshotsBatch(個股候選清單.map((item) => item.code)) : new Map();
     市場個股索引 = new Map([
       ...市場個股索引.entries(),
-      ...[...即時個股索引.entries()].map(([code, item]) => [
+      ...[...即時個股索引.entries()].filter(([, item]) => item.marketDate > 市場總覽.盤後資料日期).map(([code, item]) => [
         code,
         {
           代號: code,
@@ -6876,9 +6962,9 @@ async function main() {
   const 個股新聞清單 = await fetchStockNewsBatch(個股候選清單);
   const 個股新聞索引 = new Map(個股新聞清單.map((item) => [item.code, item]));
   const 題材新聞清單 = await fetchTopicNewsBatch(TOPIC_DEFINITIONS);
-  const 台股高股息ETF名單 = await fetchTaiwanHighDividendEtfList().catch((error) => {
-    console.warn(`[TWSE ETFWeekly 略過] ${error instanceof Error ? error.message : String(error)}`);
-    return [];
+  const 高股息持股更新 = refreshHighDividendPortfolios().catch(error => {
+    console.warn('[高股息持股更新略過] ' + error.message);
+    return { universe: [], results: [], weeklyCached: true };
   });
   const 資料市場日 = 市場總覽?.即時狀態?.marketDate ?? 市場總覽?.資料日期 ?? null;
   const 產生時間 = getCurrentIso(現在);
@@ -6953,11 +7039,15 @@ async function main() {
     全部個股,
     公司概況索引,
   });
+  const 高股息持股 = await 高股息持股更新;
+  const 高股息主動基金 = await Promise.all(successes.filter(({ etf }) => dividendCategory(etf) === '台股')
+    .map(async result => ({
+      ...result, previous: await readJsonIfExists(path.join(ETF資料目錄, result.etf.code, 'previous.json')),
+    })));
   const 高股息ETF換股雷達 = buildHighDividendEtfFlowRadar({
-    trackedEtfs: 追蹤ETF清單,
-    etfResults: successes,
+    etfResults: 高股息主動基金,
     stockSummaries: 強化個股摘要清單,
-    universe: 台股高股息ETF名單,
+    portfolios: 高股息持股,
     generatedAt: 產生時間,
     marketDate: 資料市場日,
   });
@@ -6970,8 +7060,45 @@ async function main() {
     generatedAt: 產生時間,
     marketDate: 資料市場日,
   });
-  const 既有題材歷史 = await readDeployedOrLocalJson('data/topics/history.json');
+  async function restoreHistory(file) {
+    const [local, deployed] = await Promise.all([
+      readJsonIfExists(path.join(資料目錄, file)),
+      readDeployedOrLocalJson('data/' + file),
+    ]);
+    return mergeStored(local, deployed);
+  }
+  const lastSessions = await readJsonIfExists(path.join(選股雷達資料目錄, 'potential-sources.json'));
+  const sessions = closedBenchmark(市場總覽, lastSessions?.benchmark);
+  const dailyReleases = await fetchReleases(fetchJson);
+  const archivePath = path.join(選股雷達資料目錄, 'research.json');
+  const [archive, savedArchive] = await Promise.all([
+    readJsonIfExists(archivePath),
+    readDeployedOrLocalJson('data/radar/research.json', { remoteTimeoutMs: 8000, remoteAttempts: 1 }),
+  ]);
+  const lastRadar = await readJsonIfExists(path.join(選股雷達資料目錄, 'potential.json'));
+  const scanned = { ...archive?.scanned };
+  for (const [code, day] of Object.entries(savedArchive?.scanned ?? {})) {
+    if (!scanned[code] || day > scanned[code]) scanned[code] = day;
+  }
+  if (Number(formatTaipeiTime(現在).slice(0,2)) >= 14) {
+    const extra = await backfillReleases({ stocks: lastRadar?.items ?? [], scanned, today: formatTaipeiDate(現在) });
+    dailyReleases.rows.push(...extra.rows);
+  }
+  const research = collectResearch([...(archive?.rows ?? []), ...(savedArchive?.rows ?? []), ...dailyReleases.rows], formatTaipeiDate(現在));
+  await writeJson(archivePath, { generatedAt: 產生時間, rows: research, scanned }, 0);
+  const 既有題材歷史 = await restoreHistory('topics/history.json');
+  const disclosureFile = path.join(資料目錄, 'events', 'disclosures.json');
+  const disclosures = await refreshDisclosures({
+    today: formatTaipeiDate(現在),
+    rows: dailyReleases.rows,
+    previous: await Promise.all([
+      readJsonIfExists(disclosureFile),
+      readDeployedOrLocalJson('data/events/disclosures.json'),
+    ]),
+  });
+  await writeJson(disclosureFile, disclosures, 0);
   const 題材輪動歷史 = mergeThemeHistory(既有題材歷史, buildThemeHistorySnapshot(題材雷達));
+  markGaps(題材輪動歷史, sessions);
   const 選股雷達資料 = buildSelectionRadar({
     dashboard: { 法人追蹤, 市場總覽, 題材雷達 },
     stockMetaList: 股票搜尋索引,
@@ -6985,7 +7112,15 @@ async function main() {
       themeHistory: 題材輪動歷史,
     });
   await refreshPotentialRadar({
-    read: readDeployedOrLocalJson,
+    research, fetchJson,
+    read: async (file, opts) => {
+      const [online, stored] = await Promise.all([
+        readDeployedOrLocalJson(file, opts),
+        readJsonIfExists(path.join(根目錄, 'public', file)),
+      ]);
+      const dateOf = obj => obj?.marketDate || obj?.snapshots?.at(-1)?.date || '';
+      return dateOf(stored) > dateOf(online) ? stored : online ?? stored;
+    },
     write: (name, data) => writeJson(path.join(選股雷達資料目錄, name), data, 0),
     marketDate: 市場總覽.盤後資料日期,
     market: 市場總覽,
@@ -6996,113 +7131,36 @@ async function main() {
     newsList: 個股新聞清單,
     generatedAt: 產生時間,
   });
-  const 已部署分點勝率雷達 = await readDeployedOrLocalJson('data/radar/broker-branches.json');
-  const 已部署分點健康 = isHealthyBrokerBranchSnapshot(已部署分點勝率雷達);
-  const 強制每日重抓 = /^(?:1|true|yes)$/i.test(String(process.env.FORCE_DAILY_REFRESH ?? ''));
-  const 台北小時 = Number(formatTaipeiTime(現在).split(':')[0]);
-  const 已過收盤資料緩衝 = Number.isFinite(台北小時) && 台北小時 >= 14;
-  let 分點勝率雷達;
-
-  if (已部署分點健康 && 已部署分點勝率雷達.marketDate === 資料市場日) {
-    分點勝率雷達 = markBrokerBranchCache(已部署分點勝率雷達, {
-      marketDate: 資料市場日,
-      stale: false,
-      reason: '同一市場日已有健康快照，略過重複抓取',
-    });
-    console.log(`[分點雷達沿用] ${資料市場日} 已有健康快照`);
-  } else if (!已過收盤資料緩衝 && !強制每日重抓) {
-    分點勝率雷達 = 已部署分點健康
-      ? markBrokerBranchCache(已部署分點勝率雷達, {
-          marketDate: 資料市場日,
-          stale: 已部署分點勝率雷達.marketDate !== 資料市場日,
-          reason: '台北時間 14:00 前不重抓日資料；收盤後再更新',
-        })
-      : {
-          generatedAt: 產生時間,
-          marketDate: null,
-          summary: {
-            candidateStockCount: 0,
-            stockCoverageCount: 0,
-            branchCount: 0,
-            recommendedCount: 0,
-            recentBuyCount: 0,
-            recentSellCount: 0,
-            scoutStockCount: 0,
-          },
-          observations: ['分點日資料將於台北時間收盤後更新。'],
-          candidateStocks: [],
-          topBranches: [],
-          recommendations: [],
-          recentBuyLeaders: [],
-          recentSellLeaders: [],
-          stale: true,
-          sourceHealth: {
-            status: 'unavailable',
-            source: null,
-            dataDate: null,
-            requestedMarketDate: 資料市場日,
-            reason: '目前沒有可沿用快照，且尚未到收盤後更新時段',
-          },
-        };
-  } else {
-    try {
-      const 新分點勝率雷達 = await buildBrokerBranchRadar({
-        stockMetaList: 股票搜尋索引,
-        selectionRadar: 選股雷達資料,
-        entryRadar: 起漲卡位雷達,
-        themeRadar: 題材雷達,
-        generatedAt: 產生時間,
-        marketDate: 資料市場日,
-        fetchHtml: fetchHtml,
-      });
-
-      if (!isHealthyBrokerBranchSnapshot(新分點勝率雷達) && 已部署分點健康) {
-        分點勝率雷達 = markBrokerBranchCache(已部署分點勝率雷達, {
-          marketDate: 資料市場日,
-          stale: true,
-          reason: '本次分點來源覆蓋不足，沿用已部署健康快照',
-        });
-      } else {
-        分點勝率雷達 = {
-          ...新分點勝率雷達,
-          stale: !isHealthyBrokerBranchSnapshot(新分點勝率雷達),
-          sourceHealth: {
-            ...(新分點勝率雷達?.sourceHealth ?? {}),
-            status: isHealthyBrokerBranchSnapshot(新分點勝率雷達) ? 'healthy' : 'partial',
-            source: 新分點勝率雷達?.sourceHealth?.source ?? 'broker-branch-sources',
-            dataDate: 新分點勝率雷達?.marketDate ?? 資料市場日,
-          },
-        };
-      }
-    } catch (error) {
-      const reason = getErrorSummary(error);
-      分點勝率雷達 = 已部署分點健康
-        ? markBrokerBranchCache(已部署分點勝率雷達, { marketDate: 資料市場日, stale: true, reason })
-        : {
-            generatedAt: 產生時間,
-            marketDate: 資料市場日,
-            summary: { stockCoverageCount: 0, branchCount: 0 },
-            observations: [`分點資料暫時無法取得：${reason}`],
-            candidateStocks: [],
-            topBranches: [],
-            stale: true,
-            sourceHealth: { status: 'unavailable', source: null, dataDate: null, reason },
-          };
-    }
-  }
-  const 既有分點回放 = await readDeployedOrLocalJson('data/radar/broker-branches-history.json');
+  const 分點市場日 = 市場總覽.盤後資料日期;
+  const [分點行情, 遠端分點, 本機分點, 遠端分點歷史, 本機分點歷史] = await Promise.all([
+    readJsonIfExists(path.join(選股雷達資料目錄, 'potential-sources.json')),
+    readDeployedOrLocalJson('data/radar/broker-branches.json'),
+    readJsonIfExists(path.join(選股雷達資料目錄, 'broker-branches.json')),
+    readDeployedOrLocalJson('data/radar/broker-branches-history.json'),
+    readJsonIfExists(path.join(選股雷達資料目錄, 'broker-branches-history.json')),
+  ]);
+  const 最近分點 = [遠端分點, 本機分點].filter(item => item?.marketDate && item.marketDate <= 分點市場日 && Array.isArray(item.topBranches))
+    .sort((a, b) => Number(Boolean(b.dailyVersion)) - Number(Boolean(a.dailyVersion))
+      || b.marketDate.localeCompare(a.marketDate) || b.topBranches.length - a.topBranches.length)[0];
+  const 分點勝率雷達 = await refreshBrokerBranchDay({
+    existing: 最近分點, marketDate: 分點市場日, days: 分點行情?.days, marketRows: 全部個股, generatedAt: 產生時間,
+    force: /^(?:1|true|yes)$/i.test(String(process.env.FORCE_DAILY_REFRESH ?? '')),
+  });
+  const 既有分點回放 = [遠端分點歷史, 本機分點歷史].filter(item => item?.snapshots?.length)
+    .sort((a, b) => Number(Boolean(b.verifiedSnapshotCount)) - Number(Boolean(a.verifiedSnapshotCount))
+      || String(b.marketDate).localeCompare(String(a.marketDate))
+      || (b.verifiedSnapshotCount ?? 0) - (a.verifiedSnapshotCount ?? 0))[0];
   const 分點回放歷史 = mergeBrokerBranchHistory({
-    existingHistory: 既有分點回放,
-    marketDate: 分點勝率雷達.marketDate ?? 資料市場日,
-    generatedAt: 產生時間,
-    brokerRadar: 分點勝率雷達,
-    detailList: 個股明細清單,
+    existingHistory: 既有分點回放, marketDate: 分點勝率雷達.marketDate, generatedAt: 產生時間,
+    brokerRadar: 分點勝率雷達, days: 分點行情?.days ?? {}, asOf: 分點市場日,
   });
   const 分點歷史摘要映射 = new Map((分點回放歷史.branchSummaries ?? []).map((item) => [item.bno, item]));
   const 分點勝率雷達資料 = {
     ...分點勝率雷達,
     historicalSummary: {
-      snapshotCount: 分點回放歷史.snapshots?.length ?? 0,
+      snapshotCount: 分點回放歷史.verifiedSnapshotCount ?? 0,
+      verifiedFrom: 分點回放歷史.verifiedFrom ?? null,
+      asOf: 分點回放歷史.asOf ?? null,
       trackedBranchCount: 分點回放歷史.branchSummaries?.length ?? 0,
       bestWinRateBranch: (分點回放歷史.branchSummaries ?? []).find(
         (item) => (item?.horizon5?.sampleCount ?? 0) >= 5 && item?.horizon5?.winRate !== null,
@@ -7122,7 +7180,7 @@ async function main() {
     volumeSqueezeRisers: 選股雷達資料.volumeSqueezeRisers,
     consolidationWatch: 選股雷達資料.consolidationWatch,
   });
-  const 既有選股回放 = await readDeployedOrLocalJson('data/radar/history.json');
+  const 既有選股回放 = await restoreHistory('radar/history.json');
   const 選股回放歷史 = mergeRadarReplayHistory({
     existingHistory: 既有選股回放,
     marketDate: 資料市場日,
@@ -7131,6 +7189,8 @@ async function main() {
     detailList: 個股明細清單,
     priceLookup: new Map(強化個股摘要清單.map((item) => [item.code, item])),
   });
+  markGaps(選股回放歷史, sessions);
+  const candidateRadar = await readJsonIfExists(path.join(選股雷達資料目錄, 'potential.json'));
   const ETF快取結果 = successes.filter((item) => item.cacheNote || item.snapshot?.stale);
   const ETF來源健康 = {
     status: failures.length || ETF快取結果.length ? (successes.length ? 'partial' : 'unavailable') : 'healthy',
@@ -7150,6 +7210,21 @@ async function main() {
     institutional: 法人追蹤.sourceHealth,
     futures: 期貨籌碼.sourceHealth,
     brokerBranches: 分點勝率雷達資料.sourceHealth,
+    releases: dailyReleases.health,
+    disclosures: {
+      source: '公開資訊觀測站', dataDate: Object.values(disclosures.byCode).flat().map(r => r.date).sort().at(-1) ?? null,
+      status: Object.keys(disclosures.byCode).length ? 'healthy' : 'unavailable',
+      count: Object.keys(disclosures.byCode).length,
+    },
+    highDividend: {
+      status: 高股息ETF換股雷達.weeklyCached || !高股息ETF換股雷達.aggregateCount || 高股息持股.results.some(item => item.stale) ? 'partial' : 'healthy',
+      source: '投信持股清單', dataDate: 高股息ETF換股雷達.latestDisclosureDate,
+      staleCodes: 高股息持股.results.filter(item => item.stale).map(item => item.etf.code),
+    },
+    potential: {
+      status: candidateRadar?.marketDate === 市場總覽.盤後資料日期 ? 'healthy' : 'stale',
+      dataDate: candidateRadar?.marketDate, source: 'TWSE / TPEx',
+    },
     tdcc: TDCC來源健康,
   };
   const 有降級資料來源 = Object.values(資料來源健康).some((item) => item?.status !== 'healthy');
@@ -7180,6 +7255,9 @@ async function main() {
     overlapPath: 'data/etf-overlap.json',
     stockIndexPath: 'data/stocks/index.json',
     stockSearchPath: 'data/stocks/search.json',
+    compactSearchPath: 'data/stocks/compact.json',
+    potentialSummary: scanSummary(candidateRadar),
+    historyGaps: { radar: 選股回放歷史.gaps, themes: 題材輪動歷史.gaps },
     stockNewsPathTemplate: 'data/stocks/news/{code}.json',
     topicRadarPath: 'data/topics/index.json',
     topicHistoryPath: 'data/topics/history.json',
@@ -7256,6 +7334,7 @@ async function main() {
   await writeJson(path.join(資料目錄, 'etf-overlap.json'), ETF重疊分析);
   await writeJson(path.join(資料目錄, 'stocks', 'index.json'), 強化個股摘要清單);
   await writeJson(path.join(資料目錄, 'stocks', 'search.json'), 股票搜尋索引);
+  await writeJson(path.join(資料目錄, 'stocks', 'compact.json'), compactSearch(股票搜尋索引), 0);
   await writeJson(path.join(題材資料目錄, 'index.json'), 題材雷達);
   await writeJson(path.join(題材資料目錄, 'history.json'), 題材輪動歷史);
   await writeJson(path.join(選股雷達資料目錄, 'history.json'), 選股回放歷史);
@@ -7264,6 +7343,9 @@ async function main() {
   await writeJson(path.join(選股雷達資料目錄, 'broker-branches.json'), 分點勝率雷達資料);
   await writeJson(path.join(選股雷達資料目錄, 'broker-branches-history.json'), 分點回放歷史);
   await writeJson(path.join(選股雷達資料目錄, 'signal-confidence.json'), 訊號可信度資料);
+  if (高股息持股.universe.length) {
+    await writeJson(path.join(ETF資料目錄, 'high-dividend-holdings.json'), 高股息持股.cache);
+  }
   await writeJson(path.join(ETF資料目錄, 'high-dividend-flow.json'), 高股息ETF換股雷達);
   await writeJson(path.join(市場資料目錄, 'global.json'), 國際市場儀表板);
   const 財報日曆資料目錄 = path.join(資料目錄, 'calendar');

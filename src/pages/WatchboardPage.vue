@@ -25,7 +25,7 @@ const favoriteRows = computed(() =>
     .map((code) => stockMap.value.get(code))
     .filter(Boolean),
 );
-const watchboard = computed(() => buildFavoriteWatchboard(favoriteRows.value, snapshotMap.value));
+const watchboard = computed(() => buildFavoriteWatchboard(favoriteRows.value, snapshotMap.value, dashboard.value?.市場總覽?.盤後資料日期));
 const hasData = computed(() => watchboard.value.rows.length > 0);
 const priorityRows = computed(() => watchboard.value.rows.slice(0, 6));
 
@@ -130,7 +130,8 @@ function getToneClass(value) {
             <div class="radar-stock-head">
               <div>
                 <strong>{{ row.code }} {{ row.name }}</strong>
-                <p class="muted">{{ row.industryName || row.themeTitle || '台股個股' }}</p>
+              <p class="muted">{{ row.industryName || row.themeTitle || '台股個股' }}</p>
+              <p v-if="row.institutionalDate" class="muted">法人 {{ formatDate(row.institutionalDate) }}</p>
               </div>
               <div class="radar-stock-chip-stack">
                 <span v-if="row.dualBuy" class="meta-chip is-up">雙法人</span>
@@ -140,8 +141,9 @@ function getToneClass(value) {
 
             <div class="market-quote-metrics">
               <div>
-                <span>現價</span>
+                <span>{{ row.priceLabel }}</span>
                 <strong>{{ formatNumber(row.close) }}</strong>
+                <small>{{ formatDate(row.priceDate) }}</small>
               </div>
               <div>
                 <span>單日</span>
@@ -176,7 +178,7 @@ function getToneClass(value) {
             <thead>
               <tr>
                 <th>股票</th>
-                <th>現價</th>
+                <th>價格與日期</th>
                 <th>單日</th>
                 <th>20 日</th>
                 <th>雙法人</th>
@@ -193,10 +195,10 @@ function getToneClass(value) {
                   <RouterLink class="code-link" :to="createStockRoute(row.code)">{{ row.code }}</RouterLink>
                   <div class="muted">{{ row.name }}</div>
                 </td>
-                <td>{{ formatNumber(row.close) }}</td>
+                <td>{{ formatNumber(row.close) }}<div class="muted">{{ formatDate(row.priceDate) }} {{ row.priceLabel }}</div></td>
                 <td :class="getToneClass(row.changePercent)">{{ formatPercent(row.changePercent) }}</td>
                 <td :class="getToneClass(row.return20)">{{ formatPercent(row.return20) }}</td>
-                <td>{{ row.dualBuy ? '同步偏多' : '未同步' }}</td>
+                <td>{{ row.institutionalDate ? (row.dualBuy ? '同步偏多' : '未同步') : '尚無資料' }}<div v-if="row.institutionalDate" class="muted">{{ formatDate(row.institutionalDate) }}</div></td>
                 <td>{{ formatLots(row.volume) }}</td>
                 <td class="muted">{{ row.topSignalTitle || row.topSelectionSignalTitle || '-' }}</td>
               </tr>

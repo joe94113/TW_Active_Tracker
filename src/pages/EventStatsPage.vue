@@ -5,14 +5,18 @@ import StatusCard from '../components/StatusCard.vue';
 import { useFavoriteStocks } from '../composables/useFavoriteStocks';
 import { useGlobalData } from '../composables/useGlobalData';
 import { useSeoMeta } from '../composables/useSeoMeta';
-import { fetchJson } from '../lib/api';
+import { fetchOptionalJson } from '../lib/api';
+import { loadEventDetail } from '../lib/eventStats';
+import { priceLabel } from '../lib/watchboard';
 import { buildStockEventPerformance } from '../lib/stockEventPerformance';
 import { formatDate, formatNumber, formatPercent } from '../lib/formatters';
 import { createStockRoute } from '../lib/stockRouting';
 import { createStockCodeMap, mergeStockUniverse } from '../lib/stockUniverse';
 
 const { favoriteCodes } = useFavoriteStocks();
-const { stockList, stockSearchList, isLoading, errorMessage, loadGlobalData } = useGlobalData();
+const { dashboard, stockList, stockSearchList, isLoading, errorMessage, loadGlobalData } = useGlobalData();
+const closedDate = computed(() => dashboard.value?.市場總覽?.盤後資料日期);
+const disclosures = ref({});
 
 const query = ref('');
 const selectedCode = ref('');
@@ -35,20 +39,23 @@ const searchMatches = computed(() => {
     .slice(0, 10);
 });
 const selectedStock = computed(() => stockMap.value.get(selectedCode.value) ?? null);
-const eventPerformance = computed(() => buildStockEventPerformance(detail.value));
+const eventPerformance = computed(() => buildStockEventPerformance(detail.value, {
+  disclosures: disclosures.value[selectedCode.value], closedDate: closedDate.value,
+}));
 const hasData = computed(() => Boolean(universe.value.length));
 const eventOverviewCards = computed(() => {
-  if (!eventPerformance.value.length) {
+  const actual = eventPerformance.value.filter(entry => !entry.estimated);
+  if (!actual.length) {
     return [];
   }
 
-  const best5Day = [...eventPerformance.value]
+  const best5Day = [...actual]
     .filter((entry) => entry.metrics[5]?.averageReturn !== null)
     .sort((left, right) => (right.metrics[5]?.averageReturn ?? -Infinity) - (left.metrics[5]?.averageReturn ?? -Infinity))[0];
-  const bestWinRate = [...eventPerformance.value]
+  const bestWinRate = [...actual]
     .filter((entry) => entry.metrics[5]?.winRate !== null)
     .sort((left, right) => (right.metrics[5]?.winRate ?? -Infinity) - (left.metrics[5]?.winRate ?? -Infinity))[0];
-  const totalSamples = eventPerformance.value.reduce((sum, entry) => sum + (entry.sampleCount ?? 0), 0);
+  const totalSamples = actual.reduce((sum, entry) => sum + entry.metrics[5].sampleCount, 0);
 
   return [
     {
@@ -60,13 +67,13 @@ const eventOverviewCards = computed(() => {
     {
       title: '5 日勝率最高',
       value: bestWinRate ? formatPercent(bestWinRate.metrics[5]?.winRate) : '-',
-      note: bestWinRate ? `${bestWinRate.title} 在近幾次公布後較容易收紅` : '暫時沒有可比較樣本',
+      note: bestWinRate ? `${bestWinRate.title}，已滿 5 日共 ${bestWinRate.metrics[5].sampleCount} 次` : '暫時沒有可比較樣本',
       tone: (bestWinRate?.metrics[5]?.winRate ?? 0) >= 60 ? 'up' : (bestWinRate?.metrics[5]?.winRate ?? 0) < 45 ? 'down' : 'neutral',
     },
     {
-      title: '可參考事件樣本',
+      title: '實際公告滿 5 日',
       value: formatNumber(totalSamples, 0),
-      note: '近 8 次月營收與財報觀察窗合計樣本數',
+      note: '月營收與財報各取最近 8 次，排除估算日與未滿期樣本。',
       tone: 'neutral',
     },
   ];
@@ -83,7 +90,7 @@ const selectedSnapshotCards = computed(() => {
       tone: 'neutral',
     },
     {
-      label: '收盤',
+      label: priceLabel(selectedStock.value.priceDate, closedDate.value),
       value: formatNumber(selectedStock.value.close),
       tone: 'neutral',
     },
@@ -105,14 +112,15 @@ const pageSeo = computed(() => ({
   title: '事件後表現統計',
   description: '回看月營收與財報觀察窗後 3 / 5 / 10 日平均表現，幫助你判斷消息公布後是利多延續還是容易利多出盡。',
   routePath: '/event-stats',
-  keywords: ['事件後表現', '月營收統計', '財報統計', '法說反應'],
+  keywords: ['事件後表現', '月營收統計', '財報統計'],
 }));
 
 useSeoMeta(pageSeo);
 
 onMounted(async () => {
-  await loadGlobalData();
-  if (favoriteCodes.value.length) {
+  await Promise.all([loadGlobalData(), fetchOptionalJson('data/events/disclosures.json')
+    .then(data => { disclosures.value = data?.byCode ?? {}; }).catch(() => {})]);
+  if (!selectedCode.value && favoriteCodes.value.length) {
     selectedCode.value = favoriteCodes.value[0];
   }
 });
@@ -126,21 +134,21 @@ watch(
 );
 
 async function loadStockDetail() {
-  if (!selectedCode.value) {
-    detail.value = null;
-    return;
-  }
+  const code = selectedCode.value;
+  detail.value = null;
+  if (!code) return;
 
   isDetailLoading.value = true;
   detailError.value = '';
 
   try {
-    detail.value = await fetchJson(`data/stocks/${selectedCode.value}.json`);
+    const result = await loadEventDetail(selectedStock.value);
+    if (code === selectedCode.value) detail.value = result;
   } catch (error) {
-    detail.value = null;
+    if (code !== selectedCode.value) return;
     detailError.value = error instanceof Error ? error.message : '事件統計載入失敗';
   } finally {
-    isDetailLoading.value = false;
+    if (code === selectedCode.value) isDetailLoading.value = false;
   }
 }
 
@@ -149,35 +157,12 @@ function selectStock(code) {
   query.value = '';
 }
 
-function getMetricTone(value) {
-  if (!Number.isFinite(value)) return 'neutral';
-  if (value > 0) return 'up';
-  if (value < 0) return 'down';
-  return 'neutral';
-}
-
 function buildEventReading(entry) {
-  const average5 = entry?.metrics?.[5]?.averageReturn ?? null;
-  const average10 = entry?.metrics?.[10]?.averageReturn ?? null;
-  const winRate5 = entry?.metrics?.[5]?.winRate ?? null;
-
-  if (average5 === null || winRate5 === null) {
-    return '樣本還不多，先把它當成參考，不要單獨拿來決定進出。';
-  }
-
-  if (average5 > 0 && winRate5 >= 60) {
-    return '這類事件公布後通常偏向延續，若當天技術面同步轉強，短線可多留意 3 到 5 日反應。';
-  }
-
-  if (average5 < 0 && winRate5 < 45) {
-    return '這類事件後常先震盪或回吐，若想進場，通常等拉回止穩會比第一時間追價更穩。';
-  }
-
-  if ((average10 ?? 0) > 0 && average5 <= 0) {
-    return '前幾天反應不一定快，但拉長到 10 日仍有改善，這種比較像需要時間發酵的事件。';
-  }
-
-  return '事件後方向不算一致，最好和技術面、量價、籌碼一起交叉看，不要只看單一統計。';
+  if (entry.estimated) return '這段期間缺少可核實的公告日期，只呈現固定日期後的走勢，不能視為公告後的反應。';
+  if (entry.metrics[5].sampleCount < 3) return '已滿 5 日的樣本不足 3 次，暫不判斷走勢。';
+  const completed = entry.samples.filter(sample => sample.horizons[5]);
+  const positive = completed.filter(sample => sample.horizons[5].returnPercent > 0).length;
+  return `已滿 5 日的 ${completed.length} 次公告中，有 ${positive} 次報酬為正。報酬也會受同期大盤和除權息影響。`;
 }
 </script>
 
@@ -194,7 +179,7 @@ function buildEventReading(entry) {
       <section class="panel compact-page-heading event-stats-page-heading">
         <div>
           <h1>事件統計</h1>
-          <p>先選一檔股票，再看月營收與財報公布後 3、5、10 日的歷史表現。</p>
+          <p>月營收與財報分列實際公告和估算日期。摘要只統計已核實的公告。</p>
         </div>
         <span v-if="selectedStock" class="meta-chip">{{ selectedStock.code }} {{ selectedStock.name }}</span>
       </section>
@@ -251,7 +236,7 @@ function buildEventReading(entry) {
               <div class="event-stats-selected-head">
                 <div>
                   <strong>{{ selectedStock.code }} {{ selectedStock.name }}</strong>
-                  <p class="muted">先看目前股價狀態，再往下對照事件後反應。</p>
+                  <p class="muted">行情日期 {{ formatDate(selectedStock.priceDate) }}</p>
                 </div>
                 <span class="meta-chip">目前觀察</span>
               </div>
@@ -273,7 +258,8 @@ function buildEventReading(entry) {
           <div class="panel-header">
             <div>
               <h2 class="panel-title">{{ selectedStock ? `${selectedStock.code} ${selectedStock.name}` : '事件統計' }}</h2>
-              <p class="panel-subtitle">看事件後的平均反應，比只記日期更有實戰價值。</p>
+              <p class="panel-subtitle">收盤資料截至 {{ formatDate(closedDate) }}。以公告或估算日之後第一個有收盤價的交易日為起點，計算再過 3、5、10 個交易日的收盤價報酬。各期間只計已滿期樣本。</p>
+              <p v-if="eventPerformance.length && !eventOverviewCards.length" class="panel-subtitle">尚無可核實的公告樣本，以下只顯示估算觀察窗。</p>
             </div>
             <RouterLink v-if="selectedStock" class="ghost-button" :to="createStockRoute(selectedStock.code)">看個股頁</RouterLink>
           </div>
@@ -303,19 +289,19 @@ function buildEventReading(entry) {
 
               <div class="compact-grid event-performance-metric-grid">
                 <div class="event-performance-metric">
-                  <span>3 日平均</span>
+                  <span>3 日平均 · {{ entry.metrics[3].sampleCount }} 次</span>
                   <strong :class="{ 'text-up': (entry.metrics[3]?.averageReturn ?? 0) > 0, 'text-down': (entry.metrics[3]?.averageReturn ?? 0) < 0 }">
                     {{ formatPercent(entry.metrics[3]?.averageReturn) }}
                   </strong>
                 </div>
                 <div class="event-performance-metric">
-                  <span>5 日平均</span>
+                  <span>5 日平均 · {{ entry.metrics[5].sampleCount }} 次</span>
                   <strong :class="{ 'text-up': (entry.metrics[5]?.averageReturn ?? 0) > 0, 'text-down': (entry.metrics[5]?.averageReturn ?? 0) < 0 }">
                     {{ formatPercent(entry.metrics[5]?.averageReturn) }}
                   </strong>
                 </div>
                 <div class="event-performance-metric">
-                  <span>10 日平均</span>
+                  <span>10 日平均 · {{ entry.metrics[10].sampleCount }} 次</span>
                   <strong :class="{ 'text-up': (entry.metrics[10]?.averageReturn ?? 0) > 0, 'text-down': (entry.metrics[10]?.averageReturn ?? 0) < 0 }">
                     {{ formatPercent(entry.metrics[10]?.averageReturn) }}
                   </strong>
@@ -335,7 +321,8 @@ function buildEventReading(entry) {
                 <table class="data-table replay-table">
                   <thead>
                     <tr>
-                      <th>事件日期</th>
+                      <th>期間</th>
+                      <th>{{ entry.estimated ? '估算日' : '實際公告日' }}</th>
                       <th>觀察起點</th>
                       <th>3 日</th>
                       <th>5 日</th>
@@ -343,9 +330,13 @@ function buildEventReading(entry) {
                     </tr>
                   </thead>
                   <tbody>
-                    <tr v-for="sample in entry.samples" :key="`${entry.key}-${sample.eventDate}`">
-                      <td>{{ formatDate(sample.eventDate) }}</td>
-                      <td>{{ formatDate(sample.tradeDate) }}</td>
+                    <tr v-for="sample in entry.samples" :key="`${entry.key}-${sample.period}`">
+                      <td>{{ sample.period }}</td>
+                      <td>
+                        {{ formatDate(sample.eventDate) }} {{ sample.time?.slice(0, 5) }}
+                        <a v-if="!entry.estimated" class="code-link" :href="'https://mops.twse.com.tw/mops/#/web/' + sample.source" target="_blank" rel="noopener noreferrer">{{ sample.source === 't51sb10' ? '報表' : '重訊' }}</a>
+                      </td>
+                      <td>{{ sample.tradeDate ? formatDate(sample.tradeDate) : '待收盤' }}</td>
                       <td :class="{ 'text-up': (sample.horizons[3]?.returnPercent ?? 0) > 0, 'text-down': (sample.horizons[3]?.returnPercent ?? 0) < 0 }">
                         {{ formatPercent(sample.horizons[3]?.returnPercent) }}
                       </td>

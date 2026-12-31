@@ -47,7 +47,7 @@ const CURRENCY_DEFINITIONS = [
 const {
   dashboard,
   globalMarkets,
-  stockList,
+  stockList, compact,
   productEvents,
   earningsCalendar,
   manifest,
@@ -66,7 +66,7 @@ const {
 } = useLiveMarketOverview(baseMarketOverview);
 
 onMounted(async () => {
-  await loadGlobalData();
+  await loadGlobalData('home');
   await refreshLiveMarketData();
   startAutoRefresh();
 });
@@ -166,7 +166,7 @@ const signalCards = computed(() => {
   return uniqueBy(cards, (item) => item.key).slice(0, 5);
 });
 
-const stockIndexMap = computed(() => new Map((stockList.value ?? []).map((item) => [String(item.code), item])));
+const stockIndexMap = computed(() => new Map((stockList.value.length ? stockList.value : compact.value).map((item) => [String(item.code), item])));
 const observationStocks = computed(() => (marketOverview.value?.強勢股 ?? [])
   .map((row) => {
     const code = String(row.代號 ?? row.code ?? '');
@@ -293,6 +293,13 @@ function getStockRisk(stock) {
     <template v-if="dashboard">
       <p class="home-data-date">資料日 {{ formatDate(referenceDate) }}<span v-if="isLiveLoading"> · 正在確認盤中價格</span></p>
 
+      <RouterLink v-if="manifest?.potentialSummary?.marketDate" class="home-potential ir-surface" to="/entry-radar?view=potential&filter=confirmed">
+        <SparklesIcon aria-hidden="true" />
+        <span>潛力股雷達<small>{{ manifest.potentialSummary.marketDate }} 盤後</small></span>
+        <strong>突破確認 {{ manifest.potentialSummary.confirmed }} 檔</strong>
+        <ArrowRightIcon aria-hidden="true" />
+      </RouterLink>
+
       <section class="home-market-hero ir-surface">
         <div class="home-market-title">
           <div class="market-target"><BellAlertIcon /></div>
@@ -389,6 +396,16 @@ function getStockRisk(stock) {
 </template>
 
 <style scoped>
+.home-potential { display: flex; align-items:center; gap: 10px; padding: 13px 16px; color:var(--ir-brand); font-weight:700; text-decoration:none; }
+.home-potential svg { flex: 0 0 20px; width:20px; }
+.home-potential strong { margin-left:auto; font-size: .94rem; }
+.home-potential small { margin-left: 12px; color:var(--ir-soft); font-weight: 500; }
+.home-potential:hover { border-color:var(--ir-brand); }
+@media(max-width:620px) {
+  .home-potential { padding:10px; gap:6px; font-size:.88rem; }
+  .home-potential small { display:block; margin:3px 0 0; font-size:.69rem; }
+  .home-potential strong { font-size:.82rem; }
+}
 .home-redesign { gap: 14px; }
 .home-data-date { margin: 0 2px; color: var(--ir-soft); font-size: .75rem; }
 .home-market-hero { padding: 18px; }
