@@ -114,19 +114,33 @@ jobs:
         if: steps.detect.outputs.changed == 'true'
         run: npm run build
 
+      - name: Archive dated market history
+        uses: actions/upload-artifact@v4
+        if: steps.detect.outputs.changed == 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '3 13 * * 1-5' || github.event.schedule == '35 10 * * 1-5')
+        with:
+          name: market-history-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 30
+          if-no-files-found: error
+          path: |
+            public/data/manifest.json
+            public/data/radar/*history.json
+            public/data/topics/history.json
+            public/data/radar/potential-sources.json
+            public/data/radar/potential-context.json
+
       - name: Setup Pages
-        if: steps.detect.outputs.changed == 'true'
+        if: github.ref == 'refs/heads/main' && steps.detect.outputs.changed == 'true'
         uses: actions/configure-pages@v5
 
       - name: Upload artifact
-        if: steps.detect.outputs.changed == 'true'
+        if: github.ref == 'refs/heads/main' && steps.detect.outputs.changed == 'true'
         uses: actions/upload-pages-artifact@v5.0.0
         with:
           path: dist
 
   deploy:
     needs: refresh
-    if: needs.refresh.outputs.data_changed == 'true'
+    if: github.ref == 'refs/heads/main' && needs.refresh.outputs.data_changed == 'true'
     concurrency:
       group: pages
       cancel-in-progress: true
@@ -145,7 +159,7 @@ jobs:
   notify-close:
     needs:
       - refresh
-    if: needs.refresh.result == 'success'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'schedule' && needs.refresh.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     concurrency:
