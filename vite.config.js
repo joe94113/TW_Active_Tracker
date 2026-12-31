@@ -1,10 +1,11 @@
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import tailwindcss from '@tailwindcss/vite';
+import { potentialSeriesPlugin } from './scripts/lib/potential-series.mjs';
 
 export default defineConfig({
   base: './',
-  plugins: [vue(), tailwindcss()],
+  plugins: [vue(), tailwindcss(), potentialSeriesPlugin()],
   server: {
     watch: {
       ignored: ['**/.tmp-chrome*/**', '**/tmp-header*.png'],

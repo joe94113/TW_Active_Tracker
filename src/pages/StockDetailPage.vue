@@ -97,6 +97,13 @@ const decision = computed(() => {
     };
   }
 
+  if (detail.value?.limitedCoverage) {
+    return {
+      title: priceRows.value.length ? '盤後行情與走勢' : '盤後行情',
+      note: '這檔股票尚未納入每日完整追蹤，暫不提供法人籌碼、財報與綜合判斷。',
+      tone: 'neutral',
+    };
+  }
   const total = health.value?.totalScore ?? 50;
   const risk = health.value?.sections?.find((item) => item.key === 'risk')?.score ?? 50;
   if (total >= 70 && risk >= 55) {
@@ -233,12 +240,12 @@ useSeoMeta(() => ({
             <div><h2>{{ decision.title }}</h2><p>{{ decision.note }}</p></div>
           </div>
 
-          <section v-if="supportingReasons.length" class="decision-column">
+          <section v-if="!detail.limitedCoverage && supportingReasons.length" class="decision-column">
             <strong>支持理由</strong>
             <p v-for="item in supportingReasons" :key="item"><CheckCircleIcon />{{ item }}</p>
           </section>
 
-          <section v-if="riskReasons.length || freshness.isStale" class="decision-column">
+          <section v-if="(!detail.limitedCoverage && riskReasons.length) || freshness.isStale" class="decision-column">
             <strong>風險提醒</strong>
             <p v-for="item in riskReasons" :key="item"><ExclamationTriangleIcon />{{ item }}</p>
             <p v-if="freshness.isStale"><ExclamationTriangleIcon />資料已過期，不可當作當日追價依據。</p>

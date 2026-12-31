@@ -1,6 +1,21 @@
 import { ref, watch } from 'vue';
-import { fetchOptionalJson } from '../lib/api';
+import { canUseRemoteJsonFetch, fetchOptionalJson } from '../lib/api';
 import { fetchLiveFallbackStockDetail } from '../lib/liveStockApi';
+import { radarStockDetail } from '../lib/radarStockDetail';
+import { useGlobalData } from './useGlobalData';
+
+async function readRadarSeries(code) {
+  if (import.meta.env.DEV) {
+    const cache = await fetchOptionalJson('data/radar/potential-sources.json');
+    const tuples = [];
+    for (const [date, day] of Object.entries(cache?.days ?? {}).sort(([a], [b]) => a.localeCompare(b))) {
+      const row = day.twse?.find(q => q[0] === code) ?? day.tpex?.find(q => q[0] === code);
+      if (row?.[4] > 0) tuples.push([date, ...row.slice(1)]);
+    }
+    return { marketDate: cache?.marketDate, byCode: { [code]: tuples } };
+  }
+  return fetchOptionalJson('data/radar/series/' + code.slice(0, 2) + '.json');
+}
 
 function isPlainObject(value) {
   return Object.prototype.toString.call(value) === '[object Object]';
@@ -44,6 +59,7 @@ function mergeStockDetail(staticDetail, liveDetail) {
 }
 
 export function useStockDetail(codeRef) {
+  const { loadGlobalData, stockSearchList } = useGlobalData();
   const detail = ref(null);
   const isLoading = ref(false);
   const isEnhancing = ref(false);
@@ -89,6 +105,17 @@ export function useStockDetail(codeRef) {
     errorMessage.value = '';
 
     try {
+      // An old file may still exist for a stock that has left the daily detail universe.
+      await loadGlobalData().catch(() => {});
+      if (requestId !== activeRequestId) return;
+      const indexed = stockSearchList.value.find(item => item.code === normalizedCode);
+      if (indexed && indexed.hasLocalDetail === false && /^\d{4}$/.test(normalizedCode)) {
+        const series = await readRadarSeries(normalizedCode).catch(() => null);
+        if (requestId !== activeRequestId) return;
+        detail.value = radarStockDetail(indexed, series);
+        if (canUseRemoteJsonFetch()) enhance(normalizedCode, detail.value, requestId);
+        return;
+      }
       const staticDetail = await fetchOptionalJson(`data/stocks/${normalizedCode}.json`);
 
       if (requestId !== activeRequestId) {
@@ -98,7 +125,7 @@ export function useStockDetail(codeRef) {
       if (staticDetail) {
         detail.value = staticDetail;
         isLoading.value = false;
-        enhance(normalizedCode, staticDetail, requestId);
+        if (canUseRemoteJsonFetch()) enhance(normalizedCode, staticDetail, requestId);
         return;
       }
 
