@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  buildInstitutionalTracker, buildStockInstitutionalDetail, buildStockSearchIndex,
+  parseTwseInstitutionalCsv, buildInstitutionalTracker, buildStockInstitutionalDetail, buildStockSearchIndex,
   fetchRecentInstitutionalTrading, resolveStockDailyReports,
 } from '../update-data.mjs';
 import {
@@ -112,4 +112,15 @@ test('prior five-day figures remain visible in search but cannot influence curre
   const chipScore = entry => entry.sections.find(section => section.key === 'chip').score;
   assert.equal(chipScore(buildStockHealthScore(detail, { marketDate })), chipScore(buildStockHealthScore({})));
   assert.notEqual(chipScore(buildStockHealthScore(detail)), chipScore(buildStockHealthScore({})));
+});
+
+test('T86 download requires dated, full ordinary-share rows and verified net columns', () => {
+  const fields = Array(19).fill('其他');
+  for (const [i,label] of [[0,'證券代號'],[1,'證券名稱'],[4,'外陸資買賣超股數(不含外資自營商)'],[10,'投信買賣超股數'],[11,'自營商買賣超股數'],[18,'三大法人買賣超股數']]) fields[i]=label;
+  const rows = Array.from({length:800},(_,i)=>[1000+i,'公司',...Array(17).fill('0')].join(','));
+  const csv=['"115年12月29日 三大法人買賣超日報"',fields.join(','),...rows].join('\n');
+  assert.equal(parseTwseInstitutionalCsv(csv,'20261229').data.length,800);
+  assert.throws(()=>parseTwseInstitutionalCsv(csv,'20261230'));
+  assert.throws(()=>parseTwseInstitutionalCsv(csv.replace('投信','外資'),'20261229'));
+  assert.throws(()=>parseTwseInstitutionalCsv(csv.replace('1000,','1001,'),'20261229'));
 });

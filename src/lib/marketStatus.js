@@ -9,7 +9,7 @@ const displaySources = {
   'twse-tpex-market-data':'證交所、櫃買中心', 'official-providers':'各投信官網',
   'twse-tpex-openapi':'證交所、櫃買中心', 'twse-tpex-margin':'上市、上櫃融資融券表',
   'twse-tpex-daily-reports':'上市、上櫃法人日報', 'taifex-openapi':'期交所 OpenAPI',
-  'taifex-csv':'期交所下載報表', 'histock-single-day':'HiStock 單日買賣超',
+  'taifex-institution-download':'期交所下載報表', 'histock-single-day':'HiStock 單日買賣超',
   'tdcc-open-data':'集保結算所', 'deployed-cache':'前次網站紀錄', 'TWSE / TPEx':'證交所、櫃買中心',
 };
 const daily = new Set(['margin','institutional','futures','brokerBranches','potential']);

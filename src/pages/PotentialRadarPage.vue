@@ -49,6 +49,7 @@ const groups = [
   { key: 'risk', label: '過熱警戒', hint: '須留意的風險訊號', icon: ExclamationTriangleIcon, matches: item => item.risks.length },
 ];
 const flowPending = computed(() => data.value?.coverage?.institutionalCount === 0);
+const valuationPending = computed(() => data.value?.coverage?.valuationCount === 0);
 const marginPending = computed(() => data.value?.coverage?.marginCount === 0);
 const categories = computed(() => groups.map(group => ({ ...group, rows: items.value.filter(group.matches) })));
 const route = useRoute();
@@ -211,9 +212,9 @@ function resultText(passed) {
         </button>
       </div>
 
-      <p v-if="flowPending || marginPending" class="ir-data-note is-warning" role="status">
+      <p v-if="flowPending || marginPending || valuationPending" class="ir-data-note is-warning" role="status">
         <span v-if="flowPending">{{ data.marketDate }} 法人資料尚未齊全，暫不判定提前布局。</span>
-        <span v-if="marginPending">當日融資餘額待公布，融資警戒尚未評估。</span>
+        <span v-if="valuationPending || marginPending">{{ [valuationPending && '本益比', marginPending && '融資餘額'].filter(Boolean).join('、') }}待補，相關警戒尚未評估。</span>
       </p>
 
       <div class="workspace" :class="{ 'no-selection': !selected }">

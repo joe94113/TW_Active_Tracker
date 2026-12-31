@@ -37,6 +37,7 @@ import { buildGlobalMarketsDashboard, GLOBAL_MARKET_SYMBOLS } from './lib/global
 import { buildSelectionRadar } from './lib/selection-radar.mjs';
 import { buildEntryRadar } from './lib/entry-radar.mjs';
 import { fetchReleases, collectResearch, backfillReleases } from './lib/official-research.mjs';
+import { makeInstitutionalCache, readInstitutionalDay } from './lib/institutional-cache.mjs';
 import { recordSourceChecks, mergeStored, markGaps, compactSearch, scanSummary, recoverMarketDays } from './lib/market-audit.mjs';
 import { closedBenchmark, refreshPotentialRadar } from './lib/potential-pipeline.mjs';
 import { refreshSerenityIfNeeded, usableSerenity } from './lib/serenity-refresh.mjs';
@@ -4232,10 +4233,38 @@ function matchesInstitutionalReportDate(date, ...reportedDates) {
   return present.length > 0 && present.every(value => convertRocDateToIso(value) === expected);
 }
 
+export function parseTwseInstitutionalCsv(text, compactDate) {
+  const [head, fields, ...rows] = parseCsvText(text);
+  const stamp = head?.[0]?.match(/^(\d{3})年(\d{1,2})月(\d{1,2})日\s*三大法人買賣超日報$/);
+  const date = stamp && String(Number(stamp[1]) + 1911) + stamp[2].padStart(2,'0') + stamp[3].padStart(2,'0');
+  const expected = { 0:'證券代號', 1:'證券名稱', 4:'外陸資買賣超股數(不含外資自營商)', 10:'投信買賣超股數', 11:'自營商買賣超股數', 18:'三大法人買賣超股數' };
+  if (date !== compactDate || Object.entries(expected).some(([i,label]) => fields?.[i] !== label)) {
+    throw new Error('上市法人下載檔的報表日或欄位不符');
+  }
+  const data = rows.filter(row => isCommonStockCode(row[0]));
+  if (data.length < 800 || new Set(data.map(row=>row[0])).size !== data.length ||
+      data.some(row => !row[1] || [4,10,11,18].some(i => !Number.isSafeInteger(toNumber(row[i]))))) {
+    throw new Error('上市法人下載檔的代號或買賣超不完整');
+  }
+  return {date, data, fields, stat:'OK'};
+}
+
 async function fetchTwseInstitutionalDaily(date, fetcher) {
-  const payload = await fetcher(
-    `https://www.twse.com.tw/rwd/zh/fund/T86?date=${formatDateQuery(date)}&selectType=ALLBUT0999&response=json`,
-  );
+  const day = formatDateQuery(date);
+  const url = 'https://www.twse.com.tw/rwd/zh/fund/T86?date=' + day + '&selectType=ALLBUT0999&response=json';
+  let payload;
+  try {
+    payload = await fetcher(url, { 重試次數: 1, 逾時毫秒: 10000 });
+  } catch (error) {
+    if (fetcher !== fetchJson) throw error;
+    const csv = 'https://www.twse.com.tw/rwd/zh/fund/T86?response=csv&date=' + day + '&selectType=ALLBUT0999';
+    const buffer = await requestWithRetry(csv, {headers:{'user-agent':使用者代理}}, {
+      回應類型:'array-buffer', 重試次數:2, 逾時毫秒:15000,
+    });
+    const result = parseTwseInstitutionalCsv(new TextDecoder('big5').decode(buffer), day);
+    console.log('[法人日報] ' + day + ' 改用證交所 CSV');
+    return result;
+  }
   if (payload?.stat !== 'OK' || !Array.isArray(payload.data) || !payload.data.length ||
       !matchesInstitutionalReportDate(date, payload.date)) {
     return null;
@@ -4380,7 +4409,7 @@ function buildInstitutionalDivergence(日資料清單) {
     .slice(0, 12);
 }
 
-export async function fetchRecentInstitutionalTrading(個股索引, 目標交易日數 = 5, 優先日期 = null, fetcher = fetchJson) {
+export async function fetchRecentInstitutionalTrading(個股索引, 目標交易日數 = 5, 優先日期 = null, fetcher = fetchJson, caches = []) {
   const 日資料清單 = [];
   const 起始日 = createTaipeiNoonDate(優先日期);
   const 最大回看自然日 = Math.max(12, 目標交易日數 * 2 + 10);
@@ -4393,6 +4422,20 @@ export async function fetchRecentInstitutionalTrading(個股索引, 目標交易
     const candidate = new Date(起始日);
     candidate.setDate(candidate.getDate() - offset);
     const 報表日期 = normalizeDate(formatDateQuery(candidate));
+    // Always recheck the target session, including corrections after close.
+    // Only exact, complete historical reports may save a pair of requests.
+    if (offset && caches.length) {
+      let earlier;
+      for (const cache of caches) {
+        earlier = readInstitutionalDay(cache, 報表日期, 個股索引);
+        if (earlier) break;
+      }
+      if (earlier) {
+        日資料清單.push(earlier);
+        continue;
+      }
+      if ([0, 6].includes(candidate.getUTCDay())) continue;
+    }
     const [上市結果, 上櫃結果] = await Promise.allSettled([
       fetchTwseInstitutionalDaily(candidate, fetcher),
       fetchTpexInstitutionalDaily(candidate, fetcher),
@@ -4853,7 +4896,7 @@ export async function fetchFuturesChipData(優先日期, 既有期貨籌碼 = nu
   );
   const 待補日期 = 盤後日期 && 基礎資料.資料日期 < 盤後日期 ? 盤後日期 : 基礎資料.fallbackFromDate;
   const 使用較舊完整資料 = Boolean(待補日期);
-  const sourceStatus = 基礎資料.source === 'taifex-openapi' && !技術資料沿用數 && !使用較舊完整資料
+  const sourceStatus = ['taifex-openapi', 'taifex-institution-download'].includes(基礎資料.source) && !技術資料沿用數 && !使用較舊完整資料
     ? 'healthy'
     : 'partial';
 
@@ -6832,16 +6875,35 @@ async function main() {
   const 法人目標日期 = 市場總覽.盤後資料日期 ?? 市場總覽.資料日期 ?? 指定市場查詢日期;
 
   try {
-    明細法人日資料清單 = await fetchRecentInstitutionalTrading(個股索引, 20, 法人目標日期);
+    const flowFile = path.join(選股雷達資料目錄, 'institutional-history.json');
+    const archives = await Promise.all([
+      readDeployedOrLocalJson('data/radar/institutional-history.json', { remoteAttempts: 1, remoteTimeoutMs: 9000 }).catch(() => null),
+      readJsonIfExists(flowFile).catch(() => null),
+    ]);
+    明細法人日資料清單 = await fetchRecentInstitutionalTrading(個股索引, 20, 法人目標日期, fetchJson, archives);
     const 部分法人日資料 = 明細法人日資料清單.filter((item) => item.完整性 === 'partial');
     完整法人日資料清單 = 明細法人日資料清單.filter((item) => item.完整性 !== 'partial');
     日資料清單 = 完整法人日資料清單.slice(0, 5);
+    // Do not bridge a missing session with a sixth report. The latest day
+    // itself may still be awaiting release on either exchange.
+    const tradingDays = closedBenchmark(市場總覽).map(row => row.date).reverse();
+    const first = tradingDays.indexOf(日資料清單[0]?.日期);
+    if (first >= 0 && tradingDays.length >= first + 5 &&
+        日資料清單.some((row, i) => row.日期 !== tradingDays[first + i])) {
+      throw new Error('近期兩市法人日報不連續，保留前次完整的五日資料');
+    }
     const 前次法人追蹤 = 既有儀表板?.法人追蹤;
     if (前次法人追蹤?.回溯交易日?.length >= 5 && 前次法人追蹤.資料日期 <= 法人目標日期 &&
         (日資料清單.length < 5 || 前次法人追蹤.資料日期 > 日資料清單[0].日期)) {
       throw new Error('本次完整日報不足 5 日或落後於前次完整快照');
     }
     法人追蹤 = buildInstitutionalTracker(日資料清單, 法人目標日期, 部分法人日資料);
+    const reportCache = makeInstitutionalCache(完整法人日資料清單);
+    const cachedDays = Object.keys(reportCache.days).length;
+    if (cachedDays) {
+      await writeJson(flowFile, reportCache, 0);
+      console.log('[法人日報] 已留存可核對的兩市報表 ' + cachedDays + ' 日');
+    }
   } catch (error) {
     明細法人日資料清單 = [];
     完整法人日資料清單 = [];
