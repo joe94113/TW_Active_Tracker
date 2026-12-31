@@ -105,7 +105,12 @@ export function createScannerRow(stock = {}, nextDayCodeSet = new Set(), context
 
   const marginUsage = toNumber(stock.marginUsage ?? detail?.融資融券?.marginUsage ?? undefined);
   const marginChange = toNumber(stock.marginChange ?? detail?.融資融券?.marginChange ?? undefined);
-  const marginSurge = getMarginSurge({ marginUsage, marginChange, hasMarginSurge: stock.hasMarginSurge });
+  const marginDate = stock.marginDate ?? detail?.融資融券?.date ?? null;
+  const marginStatus = stock.marginStatus ?? detail?.融資融券?.sourceHealth?.status ?? null;
+  const marginSurge = getMarginSurge({
+    marginUsage, marginChange, marginDate, marginStatus, hasMarginSurge: stock.hasMarginSurge,
+    priceDate: stock.priceDate ?? detail?.priceDate,
+  });
 
   const industryRank = toNumber(stock.industryRank) ?? toNumber(detail?.同產業比較?.rank20Day);
   const peerCount = toNumber(stock.industryPeerCount) ?? toNumber(detail?.同產業比較?.peerCount);
@@ -147,6 +152,8 @@ export function createScannerRow(stock = {}, nextDayCodeSet = new Set(), context
 
     marginUsage,
     marginChange,
+    marginDate,
+    marginStatus,
     hasMarginSurge: marginSurge,
     monthlyRevenueMoM: toNumber(stock.monthlyRevenueMoM),
     monthlyRevenueYoY: toNumber(stock.monthlyRevenueYoY),

@@ -48,6 +48,8 @@ const groups = [
   { key: 'accelerating', label: '營收加速族群', hint: '近三月年增率逐月改善', icon: ChartBarIcon, matches: item => item.accelerating },
   { key: 'risk', label: '過熱警戒', hint: '須留意的風險訊號', icon: ExclamationTriangleIcon, matches: item => item.risks.length },
 ];
+const flowPending = computed(() => data.value?.coverage?.institutionalCount === 0);
+const marginPending = computed(() => data.value?.coverage?.marginCount === 0);
 const categories = computed(() => groups.map(group => ({ ...group, rows: items.value.filter(group.matches) })));
 const route = useRoute();
 const activeKey = ref('');
@@ -198,16 +200,27 @@ function resultText(passed) {
         >
           <component :is="group.icon" aria-hidden="true" />
           <span>{{ group.label }}</span>
+          <template v-if="group.key === 'early' && flowPending">
+            <strong>—</strong>
+            <small>法人資料待補</small>
+          </template>
+          <template v-else>
           <strong>{{ formatNumber(group.rows.length) }}</strong>
           <small>{{ group.key === 'breakout' ? '其中 ' + confirmed.length + ' 檔通過突破確認' : group.hint }}</small>
+          </template>
         </button>
       </div>
+
+      <p v-if="flowPending || marginPending" class="ir-data-note is-warning" role="status">
+        <span v-if="flowPending">{{ data.marketDate }} 法人資料尚未齊全，暫不判定提前布局。</span>
+        <span v-if="marginPending">當日融資餘額待公布，融資警戒尚未評估。</span>
+      </p>
 
       <div class="workspace" :class="{ 'no-selection': !selected }">
         <section ref="listPanel" tabindex="-1" class="ir-surface candidates" aria-label="候選股名單">
           <div class="controls">
             <div class="ir-heading-row">
-              <h2>{{ active?.label ?? '全部股票' }} <span class="ir-count" aria-live="polite">{{ rows.length }} 檔</span></h2>
+              <h2>{{ active?.label ?? '全部股票' }} <span class="ir-count" aria-live="polite">{{ activeKey === 'early' && flowPending ? '待補' : rows.length + ' 檔' }}</span></h2>
               <button v-if="active || industry || query || hideWarnings" type="button" class="text-button" @click="setGroup('')">顯示全部</button>
               <RouterLink v-else class="text-button" to="/watchlist">明日觀察 <ArrowRightIcon /></RouterLink>
             </div>
@@ -266,6 +279,7 @@ function resultText(passed) {
                 <td class="signal">
                   <strong :class="{ 'ir-text-brand': item.confirmed }">{{ stage(item) }}</strong>
                   <span v-if="item.risks.length" class="line warning"><ExclamationTriangleIcon />{{ item.risks.length }} 項警戒</span>
+                  <span v-else-if="item.riskGaps?.length" class="ir-cell-note">部分警戒待查</span>
                   <span v-else class="ir-cell-note">{{ item.early && item.breakout ? '亦符合提前布局' : '未觸發警戒' }}</span>
                 </td>
                 <td class="is-number"><strong>{{ item.score }} 分</strong><span class="ir-cell-note">{{ item.pendingPoints ? '待查 ' + item.pendingPoints : '已查完' }}</span></td>
@@ -273,7 +287,8 @@ function resultText(passed) {
             </tbody>
           </table>
           <div v-else class="ir-empty">
-            <strong>{{ query || industry ? '找不到符合搜尋條件的股票' : '這個交易日沒有符合條件的股票' }}</strong>
+            <strong v-if="activeKey === 'early' && flowPending">等待完整的近十日法人買賣超</strong>
+            <strong v-else>{{ query || industry ? '找不到符合搜尋條件的股票' : '這個交易日沒有符合條件的股票' }}</strong>
             <span v-if="active">可切換分類，或查看全部股票。</span>
           </div>
           <footer class="pagination">

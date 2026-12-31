@@ -3,7 +3,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { rename, unlink } from 'node:fs/promises';
 import { readdir } from 'node:fs/promises';
-import vm from 'node:vm';
+import { getCathayPortfolio, getYuantaPortfolio, hasDatedPortfolio, previousWeekday, usableDatedPortfolio } from './lib/active-etf-portfolios.mjs';
 import * as XLSX from 'xlsx';
 import { fetchFhWorkbook, isFhWorkbook } from './lib/fh-etf.mjs';
 import { refreshDisclosures } from './lib/event-disclosures.mjs';
@@ -41,6 +41,7 @@ import { mergeStored, markGaps, compactSearch, scanSummary, recoverMarketDays } 
 import { closedBenchmark, refreshPotentialRadar } from './lib/potential-pipeline.mjs';
 import { refreshSerenityIfNeeded, usableSerenity } from './lib/serenity-refresh.mjs';
 import { misTradePrice } from '../src/lib/misTrade.js';
+import { fetchIntradayStatus } from './lib/intraday-status.mjs';
 import { buildWatchGroups } from './lib/watch-groups.mjs';
 import { refreshBrokerBranchDay } from './lib/broker-branch-daily.mjs';
 import { createResilientRequester } from './lib/resilient-request.mjs';
@@ -718,7 +719,7 @@ const readDeployedOrLocalJson = createDeployedCacheReader({
   readLocalJson: (relativePath) => readJsonIfExists(path.join(根目錄, 'public', relativePath)),
 });
 
-async function fetchHtml(url) {
+async function fetchHtml(url, limits = {}) {
   const buffer = await requestWithRetry(url, {
     headers: {
       'user-agent': 使用者代理,
@@ -728,6 +729,7 @@ async function fetchHtml(url) {
   }, {
     標籤: url,
     回應類型: 'array-buffer',
+    ...limits,
   });
 
   const bytes = new Uint8Array(buffer);
@@ -1566,7 +1568,7 @@ function fetchCtbcReaderHtml(sourceUrl) {
 }
 
 export async function fetchCtbcSnapshot(etf, {
-  fetchDirectHtml = fetchHtml,
+  fetchDirectHtml = url => fetchHtml(url, { 重試次數: 1, 逾時毫秒: 10000 }),
   fetchReaderHtml = fetchCtbcReaderHtml,
   today = formatTaipeiDate(new Date()),
 } = {}) {
@@ -1596,49 +1598,13 @@ async function fetchTaishinSnapshot(etf) {
   return buildEtfSnapshot(etf, { ...result.data, retrievalTransport: result.transport });
 }
 
-async function fetchYuantaSnapshot(etf) {
-  const html = await fetchHtml(etf.sourceUrl);
-  const script = html.match(/window\.__NUXT__=\(function[\s\S]+?\);<\/script>/)?.[0]?.replace(/<\/script>$/, '');
-
-  if (!script) {
-    throw new Error('元大 ETF 頁面資料節點不存在');
-  }
-
-  const context = { window: {} };
-  vm.runInNewContext(script, context);
-  const weightData = context.window.__NUXT__?.data?.find((item) => item?.weightData)?.weightData;
-  const pcf = weightData?.PCF;
-  const stockWeights = weightData?.FundWeights?.StockWeights;
-
-  if (!pcf || !Array.isArray(stockWeights)) {
-    throw new Error('元大 ETF 資料格式已變更');
-  }
-
-  const holdings = sortHoldings(
-    stockWeights.map((item) => ({
-      code: compactText(item.code),
-      name: compactText(item.name || item.ename),
-      shares: toNumber(item.qty),
-      weight: toNumber(item.weights),
-    })),
-  );
-
+export async function fetchYuantaSnapshot(etf, before = null) {
+  const data = await getYuantaPortfolio(etf, formatTaipeiDate(new Date()), fetchJson, before);
   return {
-    code: etf.code,
-    name: etf.name,
-    fullName: etf.fullName,
-    provider: etf.provider,
-    providerLabel: etf.providerLabel,
-    sourceName: etf.sourceName,
-    sourceUrl: etf.sourceUrl,
-    trackingStatus: etf.trackingStatus,
-    disclosureDate: normalizeDate(pcf.anndate),
-    aum: toNumber(pcf.totalav),
-    nav: toNumber(pcf.nav),
-    units: toNumber(pcf.osunit),
-    holdingsCount: holdings.length,
-    holdings,
-    fetchedAt: getCurrentIso(),
+    ...buildEtfSnapshot(etf, data),
+    valuationDate: data.valuationDate,
+    pcfDate: data.pcfDate,
+    stockValue: data.stockValue,
   };
 }
 
@@ -1724,43 +1690,12 @@ async function fetchMegaSnapshot(etf) {
   return buildEtfSnapshot(etf, { ...result.data, retrievalTransport: result.transport });
 }
 
-async function fetchCathaySnapshot(etf) {
-  const fundCode = etf.providerConfig?.fundCode;
-
-  if (!fundCode) {
-    throw new Error('國泰 ETF 缺少 fundCode 設定');
-  }
-
-  const baseUrl = 'https://cwapi.cathaysite.com.tw/api/ETF';
-  const query = `fundCode=${encodeURIComponent(fundCode)}`;
-  const [assetsPayload, weightsPayload] = await Promise.all([
-    fetchJson(`${baseUrl}/GetETFAssets?${query}`),
-    fetchJson(`${baseUrl}/GetIndexStockWeights?${query}`),
-  ]);
-
-  const assets = assetsPayload?.result;
-  const weights = weightsPayload?.result?.stockWeights ?? [];
-
-  if (!assets || !weights.length) {
-    throw new Error('國泰 ETF 官方 API 回傳格式已變更');
-  }
-
-  const holdings = weights
-    .map((item) => ({
-      code: compactText(item.stockCode),
-      name: compactText(item.stockName),
-      shares: null,
-      weight: toNumber(item.weights),
-    }))
-    .filter((item) => item.code && item.name);
-
-  return buildEtfSnapshot(etf, {
-    disclosureDate: weightsPayload?.result?.date ?? assets.preDate,
-    aum: toNumber(assets.fundNav),
-    nav: toNumber(assets.fundPerNav),
-    units: toNumber(assets.fundOutstandingShares),
-    holdings,
-  });
+export async function fetchCathaySnapshot(etf, before = null) {
+  const data = await getCathayPortfolio(etf, formatTaipeiDate(new Date()), fetchJson, before);
+  return {
+    ...buildEtfSnapshot(etf, data),
+    valuationDate: data.valuationDate,
+  };
 }
 
 async function fetchKgiRedemptionHtml(etf, fundId) {
@@ -2004,23 +1939,23 @@ export async function updateSingleEtf(etf, deployedCacheOptions = {}) {
   const diffPath = path.join(etfDir, 'diff-latest.json');
   const deployedBasePath = `data/etfs/${etf.code}`;
   const taipeiToday = formatTaipeiDate(new Date());
+  const dated = hasDatedPortfolio(etf);
+  const sourceDates = value => dated ? {
+    retrievalTransport: value.retrievalTransport,
+    valuationDate: value.valuationDate,
+    ...(value.pcfDate ? { pcfDate: value.pcfDate } : {}),
+  } : {};
+  // A first complete snapshot is a baseline, not a purchase of the whole fund.
+  const compare = (previous, current) => createHoldingDiff(previous,
+    dated && !previous ? { ...current, holdings: [] } : current);
   // Legacy HTML caches contain just the first ten stocks and cannot be compared.
   const usable = value => {
+    if (dated && !usableDatedPortfolio(etf, value, taipeiToday)) return null;
     if (etf.code === '00991A' && !isFhWorkbook(value)) return null;
     if (etf.provider === 'capital' && (value?.code !== etf.code || !isCapitalPortfolio(value))) return null;
     return value;
   };
-  let snapshot;
-
-  try {
-    snapshot = await fetchEtfSnapshot(etf);
-    const disclosureDate = requireCurrentOrPastSnapshotDate(
-      snapshot.disclosureDate,
-      taipeiToday,
-      '官方來源',
-    );
-    snapshot = { ...snapshot, disclosureDate };
-  } catch (error) {
+  async function readCachePair() {
     // The deployed reader can itself fall back to checkout. Prefer checkout on tied dates.
     const results = await Promise.allSettled([
       readJsonIfExists(latestPath),
@@ -2042,6 +1977,19 @@ export async function updateSingleEtf(etf, deployedCacheOptions = {}) {
     }).sort((a, b) => b.snapshot.disclosureDate.localeCompare(a.snapshot.disclosureDate));
     const best = candidates[0];
     const prior = candidates.find(item => item.snapshot.disclosureDate < best.snapshot.disclosureDate);
+    return { best, prior };
+  }
+  let snapshot;
+  try {
+    snapshot = await fetchEtfSnapshot(etf);
+    const disclosureDate = requireCurrentOrPastSnapshotDate(
+      snapshot.disclosureDate,
+      taipeiToday,
+      '官方來源',
+    );
+    snapshot = { ...snapshot, disclosureDate };
+  } catch (error) {
+    const { best, prior } = await readCachePair();
     const fallback = selectCacheFallback({
       latest: best?.snapshot,
       previous: prior?.snapshot,
@@ -2058,10 +2006,11 @@ export async function updateSingleEtf(etf, deployedCacheOptions = {}) {
           status: 'stale',
           source: best.source,
           dataDate: fallback.snapshot.disclosureDate,
+          ...sourceDates(fallback.snapshot),
           reason: cacheNote,
         },
       };
-      const fallbackDiff = createHoldingDiff(fallback.comparisonSnapshot, fallback.snapshot);
+      const fallbackDiff = compare(fallback.comparisonSnapshot, fallback.snapshot);
       await Promise.all([
         writeJson(latestPath, fallbackSnapshot),
         fallback.comparisonSnapshot
@@ -2091,10 +2040,11 @@ export async function updateSingleEtf(etf, deployedCacheOptions = {}) {
       source: 'official-provider',
       dataDate: disclosureDate,
       fetchedAt: getCurrentIso(),
-      ...(snapshot.retrievalTransport ? { retrievalTransport: snapshot.retrievalTransport } : {}),
+      ...(dated ? sourceDates(snapshot) : snapshot.retrievalTransport ? { retrievalTransport: snapshot.retrievalTransport } : {}),
     },
   };
-  const [rawExistingLatest, rawExistingPrevious] = await Promise.all([
+  const pair = dated ? await readCachePair() : null;
+  const [rawExistingLatest, rawExistingPrevious] = pair ? [pair.best?.snapshot, pair.prior?.snapshot] : await Promise.all([
     readDeployedOrLocalJson(`${deployedBasePath}/latest.json`, deployedCacheOptions),
     readDeployedOrLocalJson(`${deployedBasePath}/previous.json`, deployedCacheOptions),
   ]);
@@ -2107,20 +2057,22 @@ export async function updateSingleEtf(etf, deployedCacheOptions = {}) {
     existingLatest &&
     existingLatest.disclosureDate > disclosureDate
   ) {
-    const cacheNote = `官方來源回傳日期 ${disclosureDate}，落後已部署快照 ${existingLatest.disclosureDate}`;
+    const source = pair?.best?.source ?? 'deployed-cache';
+    const cacheNote = `官方來源回傳日期 ${disclosureDate}，落後 ${source} 快照 ${existingLatest.disclosureDate}`;
     const fallbackSnapshot = {
       ...existingLatest,
       stale: true,
       sourceHealth: {
         status: 'stale',
-        source: 'deployed-cache',
+        source,
         dataDate: existingLatest.disclosureDate,
+        ...sourceDates(existingLatest),
         reason: cacheNote,
       },
     };
     const comparisonSnapshot =
       existingPrevious?.disclosureDate < existingLatest.disclosureDate ? existingPrevious : null;
-    const fallbackDiff = createHoldingDiff(comparisonSnapshot, existingLatest);
+    const fallbackDiff = compare(comparisonSnapshot, existingLatest);
     await Promise.all([
       writeJson(latestPath, fallbackSnapshot),
       comparisonSnapshot
@@ -2141,6 +2093,17 @@ export async function updateSingleEtf(etf, deployedCacheOptions = {}) {
     previousSnapshot = existingLatest;
   }
 
+  if (dated && previousSnapshot?.disclosureDate !== previousWeekday(disclosureDate)) {
+    try {
+      const getPrevious = etf.provider === 'yuanta' ? fetchYuantaSnapshot : fetchCathaySnapshot;
+      const prior = await getPrevious(etf, snapshot);
+      if (usable(prior) && prior.disclosureDate < disclosureDate &&
+          (!previousSnapshot || prior.disclosureDate > previousSnapshot.disclosureDate)) previousSnapshot = prior;
+    } catch (error) {
+      console.warn(`[${etf.code}] 無法回查前期，${previousSnapshot ? '沿用已驗證持股' : '暫停計算異動'}`, error.message);
+    }
+  }
+
   if (etf.code === '00991A' && !previousSnapshot) {
     try {
       previousSnapshot = await fetchFhSnapshot(etf, disclosureDate);
@@ -2157,7 +2120,7 @@ export async function updateSingleEtf(etf, deployedCacheOptions = {}) {
     }
   }
 
-  const diff = createHoldingDiff(previousSnapshot, snapshot);
+  const diff = compare(previousSnapshot, snapshot);
 
   await Promise.all([
     writeJson(latestPath, snapshot),
@@ -2464,7 +2427,7 @@ async function fetchMisMarketSnapshot() {
   return parseMisMarketSnapshot(await fetchJson(buildMisSnapshotUrl('tse_t00.tw')));
 }
 
-export async function fetchMisStockSnapshotsBatch(codes, batchSize = 12, get = fetchJson) {
+export async function fetchMisStockSnapshotsBatch(codes, batchSize = 12, get = fetchJson, misRows = null) {
   const normalizedCodes = [...new Set((codes ?? []).map((code) => compactText(code).toUpperCase()).filter(Boolean))];
   const snapshotMap = new Map();
 
@@ -2483,6 +2446,7 @@ export async function fetchMisStockSnapshotsBatch(codes, batchSize = 12, get = f
     }
 
     for (const item of payload?.msgArray ?? []) {
+      if (misRows && batch.includes(item.c)) misRows.push(item);
       const snapshot = parseMisStockSnapshot(item);
 
       if (snapshot?.code && !snapshotMap.has(snapshot.code)) {
@@ -4262,26 +4226,33 @@ async function fetchStockFinancialIndex() {
   };
 }
 
-async function fetchTwseInstitutionalDaily(date) {
-  const payload = await fetchJson(
+function matchesInstitutionalReportDate(date, ...reportedDates) {
+  const expected = normalizeDate(formatDateQuery(date));
+  const present = reportedDates.filter(value => value != null && String(value).trim());
+  return present.length > 0 && present.every(value => convertRocDateToIso(value) === expected);
+}
+
+async function fetchTwseInstitutionalDaily(date, fetcher) {
+  const payload = await fetcher(
     `https://www.twse.com.tw/rwd/zh/fund/T86?date=${formatDateQuery(date)}&selectType=ALLBUT0999&response=json`,
   );
-  if (payload.stat !== 'OK' || !Array.isArray(payload.data)) {
+  if (payload?.stat !== 'OK' || !Array.isArray(payload.data) || !payload.data.length ||
+      !matchesInstitutionalReportDate(date, payload.date)) {
     return null;
   }
 
   return payload;
 }
 
-async function fetchTpexInstitutionalDaily(date) {
-  const payload = await fetchJson(
+async function fetchTpexInstitutionalDaily(date, fetcher) {
+  const payload = await fetcher(
     `https://www.tpex.org.tw/www/zh-tw/insti/dailyTrade?date=${encodeURIComponent(formatRocDateQuery(date))}&type=Daily&response=json`,
   );
   const table = Array.isArray(payload?.tables)
     ? payload.tables.find((item) => Array.isArray(item?.data))
     : null;
 
-  if (!table) {
+  if (!table?.data.length || !matchesInstitutionalReportDate(date, payload.date, table.date)) {
     return null;
   }
 
@@ -4293,9 +4264,10 @@ async function fetchTpexInstitutionalDaily(date) {
   };
 }
 
-function buildTwseInstitutionalItem(row, 個股索引) {
+function buildTwseInstitutionalItem(row, 個股索引, 報表日期) {
   const 代號 = compactText(row[0]);
-  const 補充資料 = 個股索引.get(代號) ?? {};
+  const 行情 = 個股索引.get(代號);
+  const 補充資料 = 行情?.日期 === 報表日期 ? 行情 : {};
 
   return {
     代號,
@@ -4313,9 +4285,10 @@ function buildTwseInstitutionalItem(row, 個股索引) {
   };
 }
 
-function buildTpexInstitutionalItem(row, 個股索引) {
+function buildTpexInstitutionalItem(row, 個股索引, 報表日期) {
   const 代號 = compactText(row[0]);
-  const 補充資料 = 個股索引.get(代號) ?? {};
+  const 行情 = 個股索引.get(代號);
+  const 補充資料 = 行情?.日期 === 報表日期 ? 行情 : {};
 
   return {
     代號,
@@ -4407,7 +4380,7 @@ function buildInstitutionalDivergence(日資料清單) {
     .slice(0, 12);
 }
 
-export async function fetchRecentInstitutionalTrading(個股索引, 目標交易日數 = 5, 優先日期 = null) {
+export async function fetchRecentInstitutionalTrading(個股索引, 目標交易日數 = 5, 優先日期 = null, fetcher = fetchJson) {
   const 日資料清單 = [];
   const 起始日 = createTaipeiNoonDate(優先日期);
   const 最大回看自然日 = Math.max(12, 目標交易日數 * 2 + 10);
@@ -4419,9 +4392,10 @@ export async function fetchRecentInstitutionalTrading(個股索引, 目標交易
   ) {
     const candidate = new Date(起始日);
     candidate.setDate(candidate.getDate() - offset);
+    const 報表日期 = normalizeDate(formatDateQuery(candidate));
     const [上市結果, 上櫃結果] = await Promise.allSettled([
-      fetchTwseInstitutionalDaily(candidate),
-      fetchTpexInstitutionalDaily(candidate),
+      fetchTwseInstitutionalDaily(candidate, fetcher),
+      fetchTpexInstitutionalDaily(candidate, fetcher),
     ]);
 
     if (上市結果.status === 'rejected') {
@@ -4438,10 +4412,10 @@ export async function fetchRecentInstitutionalTrading(個股索引, 目標交易
     if (!上市Payload && !上櫃Payload) continue;
 
     const 上市資料 = (上市Payload?.data ?? [])
-      .map((row) => buildTwseInstitutionalItem(row, 個股索引))
+      .map((row) => buildTwseInstitutionalItem(row, 個股索引, 報表日期))
       .filter((item) => isCommonStockCode(item.代號));
     const 上櫃資料 = (上櫃Payload?.data ?? [])
-      .map((row) => buildTpexInstitutionalItem(row, 個股索引))
+      .map((row) => buildTpexInstitutionalItem(row, 個股索引, 報表日期))
       .filter((item) => isCommonStockCode(item.代號));
     const 資料索引 = new Map();
 
@@ -4463,7 +4437,7 @@ export async function fetchRecentInstitutionalTrading(個股索引, 目標交易
     }
 
     日資料清單.push({
-      日期: convertRocDateToIso(上市Payload?.date ?? 上櫃Payload?.date) ?? normalizeDate(candidate.toISOString()),
+      日期: 報表日期,
       資料,
       索引: 資料索引,
       完整性,
@@ -4478,7 +4452,19 @@ export async function fetchRecentInstitutionalTrading(個股索引, 目標交易
   return 日資料清單;
 }
 
-function buildInstitutionalTracker(日資料清單) {
+function dailyReportHealth(source, dataDate, requestedMarketDate, incompleteReason = null, cacheReason = null) {
+  const dateMismatch = dataDate && requestedMarketDate && dataDate !== requestedMarketDate;
+  const reason = cacheReason || (!dataDate ? '查無可核實的日報' : dateMismatch
+    ? `${requestedMarketDate} 報表未齊，資料截至 ${dataDate}`
+    : incompleteReason);
+  return {
+    status: !dataDate ? 'unavailable' : cacheReason ? 'stale' : reason ? 'partial' : 'healthy',
+    source, dataDate, requestedMarketDate,
+    ...(reason ? { reason } : {}),
+  };
+}
+
+export function buildInstitutionalTracker(日資料清單, requestedMarketDate, partialDays = []) {
   if (!日資料清單.length) {
     throw new Error('三大法人資料暫時無法取得');
   }
@@ -4514,6 +4500,12 @@ function buildInstitutionalTracker(日資料清單) {
 
   return {
     資料日期: 日資料清單[0].日期,
+    stale: false,
+    sourceHealth: {
+      ...dailyReportHealth('twse-tpex-daily-reports', 日資料清單[0].日期, requestedMarketDate,
+        日資料清單.length < 5 ? '完整日報不足 5 日' : partialDays.length ? '部分日期缺少單一市場日報' : null),
+      partialDates: partialDays.map(item => ({ date: item.日期, missingMarkets: item.缺少市場 ?? [] })),
+    },
     回溯交易日: 日資料清單.map((item) => item.日期),
     資料來源統計: 日資料清單.map((item) => ({
       日期: item.日期,
@@ -5653,6 +5645,7 @@ function buildStockSummaryData({
     maStackCrossedAbove240: Boolean(最新指標.maStackCrossedAbove240),
     foreign5Day: 法人買賣?.summary?.foreign5Day ?? null,
     institutionalDate: 法人買賣?.days?.[0]?.date ?? null,
+    institutionalStatus: 法人買賣?.sourceHealth?.status ?? 'unavailable',
     investmentTrust5Day: 法人買賣?.summary?.investmentTrust5Day ?? null,
     total5Day: 法人買賣?.summary?.total5Day ?? null,
     largeHolderRatio: 持股分散?.largeHolderRatio ?? null,
@@ -5844,6 +5837,7 @@ function enrichStockSummaryList({
       pePercentile: 產業估值.pePercentile,
       valuationTone: 產業估值.valuationTone,
       marginDate: 融資融券?.date ?? null,
+      marginStatus: 融資融券?.sourceHealth?.status ?? 'unavailable',
       marginUsage: 融資融券?.marginUsage ?? null,
       marginChange: 融資融券?.marginChange ?? null,
       hasMarginSurge: getMarginSurge(融資融券),
@@ -5898,6 +5892,7 @@ export function buildStockSearchIndex({
       pbRatio: 評價面?.股價淨值比 ?? null,
       hasLocalDetail: Boolean(明細摘要),
       institutionalDate: 明細摘要?.institutionalDate ?? null,
+      institutionalStatus: 明細摘要?.institutionalStatus ?? 'unavailable',
       foreign5Day: 明細摘要?.foreign5Day ?? null,
       investmentTrust5Day: 明細摘要?.investmentTrust5Day ?? null,
       total5Day: 明細摘要?.total5Day ?? null,
@@ -5932,6 +5927,7 @@ export function buildStockSearchIndex({
       pePercentile: 明細摘要?.pePercentile ?? null,
       valuationTone: 明細摘要?.valuationTone ?? null,
       marginDate: 明細摘要?.marginDate ?? null,
+      marginStatus: 明細摘要?.marginStatus ?? 'unavailable',
       marginUsage: 明細摘要?.marginUsage ?? null,
       marginChange: 明細摘要?.marginChange ?? null,
       hasMarginSurge: Boolean(明細摘要?.hasMarginSurge),
@@ -6183,6 +6179,35 @@ export function buildStockInstitutionalDetail(code, 日資料清單) {
       dealer5Day: fiveDayNet('dealer'),
       total5Day: fiveDayNet('total'),
     },
+  };
+}
+
+export function resolveStockDailyReports({
+  requestedMarketDate, institutional, margin, previous, institutionalCacheReason, stockCacheReason,
+}) {
+  const cachedFlows = previous?.法人買賣;
+  const cachedDate = cachedFlows?.days?.[0]?.date;
+  const useCachedFlows = cachedDate && cachedDate <= requestedMarketDate &&
+    (stockCacheReason || institutionalCacheReason || !institutional?.days?.length || cachedDate > institutional.days[0].date);
+  const flows = useCachedFlows ? cachedFlows : (institutional ?? buildStockInstitutionalDetail('', []));
+  const flowHealth = dailyReportHealth(
+    useCachedFlows ? 'deployed-stock-detail' : 'twse-tpex-daily-reports',
+    flows.days[0]?.date ?? null, requestedMarketDate,
+    flows.coverage?.isComplete && flows.days.length >= 5 ? null : '部分交易日缺少法人資料',
+    useCachedFlows ? stockCacheReason || institutionalCacheReason || '本次日報缺少個股紀錄，沿用前次快照' : null,
+  );
+  const cachedMargin = previous?.融資融券;
+  const useCachedMargin = cachedMargin?.date && cachedMargin.date <= requestedMarketDate &&
+    (stockCacheReason || !margin?.date || cachedMargin.date > margin.date);
+  const balance = useCachedMargin ? cachedMargin : margin;
+  const marginHealth = dailyReportHealth(
+    useCachedMargin ? 'deployed-stock-detail' : balance?.source ?? 'twse-tpex-margin',
+    balance?.date ?? null, requestedMarketDate, null,
+    useCachedMargin ? stockCacheReason || '本次日報缺少個股資券資料，沿用前次快照' : null,
+  );
+  return {
+    法人買賣: { ...flows, stale: flowHealth.status === 'stale', sourceHealth: flowHealth },
+    融資融券: balance ? { ...balance, stale: marginHealth.status === 'stale', sourceHealth: marginHealth } : null,
   };
 }
 
@@ -6491,29 +6516,14 @@ async function writeStockDetailData(候選清單, 日資料清單, tdcc索引, �
         console.warn(`[股票分時${盤中走勢 ? '沿用當日快取' : '待補'}] ${item.code} ${error instanceof Error ? error.message : String(error)}`);
       }
 
-      const 本次法人買賣 = buildStockInstitutionalDetail(item.code, 日資料清單);
-      const 法人買賣 = 其他索引.法人資料沿用 && 舊資料?.法人買賣
-        ? {
-            ...舊資料.法人買賣,
-            stale: true,
-            sourceHealth: {
-              status: 'stale',
-              source: 'deployed-stock-detail',
-              dataDate: 舊資料.法人買賣?.days?.[0]?.date ?? null,
-              reason: 其他索引.法人資料沿用原因 ?? '法人日報本次無法完整更新',
-            },
-          }
-        : {
-            ...本次法人買賣,
-            stale: false,
-            sourceHealth: {
-              status: 本次法人買賣.coverage?.isComplete ? 'healthy' : 'partial',
-              source: 'twse-tpex-daily-reports',
-              dataDate: 本次法人買賣.days?.[0]?.date ?? null,
-            },
-          };
+      const { 法人買賣, 融資融券 } = resolveStockDailyReports({
+        requestedMarketDate: 其他索引.市場資料日期,
+        institutional: buildStockInstitutionalDetail(item.code, 日資料清單),
+        margin: 其他索引.融資融券索引.get(item.code),
+        previous: 舊資料,
+        institutionalCacheReason: 其他索引.法人資料沿用 ? 其他索引.法人資料沿用原因 ?? '法人日報本次無法完整更新' : null,
+      });
       const 持股分散 = buildHoldingDistributionSummary(tdcc索引.get(item.code), 舊資料?.持股分散 ?? null);
-      const 融資融券 = 其他索引.融資融券索引.get(item.code) ?? null;
       const 主動ETF曝光 = 其他索引.主動ETF曝光索引.get(item.code) ?? null;
       const 交易提醒 = buildStockSelectionSignals(其他索引.選股輔助資料集, item.code);
       const 個股新聞 = 其他索引.個股新聞索引?.get(item.code) ?? null;
@@ -6585,9 +6595,9 @@ async function writeStockDetailData(候選清單, 日資料清單, tdcc索引, �
 
       const 法人摘要天數 = Math.min(法人買賣.days.length, 5);
       if (法人摘要天數 && 法人買賣.summary.total5Day > 0) {
-        觀察摘要.push(`最近 ${法人摘要天數} 個交易日三大法人合計買超 ${法人買賣.summary.total5Day.toLocaleString('zh-TW')} 股。`);
+        觀察摘要.push(`截至 ${法人買賣.days[0].date}，近 ${法人摘要天數} 個交易日三大法人合計買超 ${法人買賣.summary.total5Day.toLocaleString('zh-TW')} 股。`);
       } else if (法人摘要天數 && 法人買賣.summary.total5Day < 0) {
-        觀察摘要.push(`最近 ${法人摘要天數} 個交易日三大法人合計賣超 ${Math.abs(法人買賣.summary.total5Day).toLocaleString('zh-TW')} 股。`);
+        觀察摘要.push(`截至 ${法人買賣.days[0].date}，近 ${法人摘要天數} 個交易日三大法人合計賣超 ${Math.abs(法人買賣.summary.total5Day).toLocaleString('zh-TW')} 股。`);
       }
 
       if (
@@ -6600,7 +6610,7 @@ async function writeStockDetailData(候選清單, 日資料清單, tdcc索引, �
       }
 
       if (融資融券?.觀察摘要?.length) {
-        觀察摘要.push(融資融券.觀察摘要[0]);
+        觀察摘要.push(`截至 ${融資融券.date}，${融資融券.觀察摘要[0]}`);
       }
 
       if (交易提醒?.highlights?.length) {
@@ -6693,6 +6703,11 @@ async function writeStockDetailData(候選清單, 日資料清單, tdcc索引, �
         const 顯示名稱 = 快取資料.name ?? item.name ?? item.code;
         const 快取回退資料 = {
           ...快取資料,
+          ...resolveStockDailyReports({
+            requestedMarketDate: 其他索引.市場資料日期,
+            previous: 快取資料,
+            stockCacheReason: `個股資料本次無法更新：${錯誤訊息}`,
+          }),
           generatedAt: getCurrentIso(),
           stale: true,
           sourceHealth: {
@@ -6713,9 +6728,9 @@ async function writeStockDetailData(候選清單, 日資料清單, tdcc索引, �
             公司概況: 快取資料.公司概況 ?? null,
             財務資料: 快取資料.財務資料 ?? null,
             技術資料: 快取資料,
-            法人買賣: 快取資料.法人買賣 ?? null,
+            法人買賣: 快取回退資料.法人買賣,
             持股分散: 快取資料.持股分散 ?? null,
-            融資融券: 快取資料.融資融券 ?? null,
+            融資融券: 快取回退資料.融資融券,
             主動ETF曝光: 快取資料.主動ETF曝光 ?? null,
             交易提醒: 快取資料.交易提醒 ?? null,
             外資目標價: 快取資料.foreignTargetPrice ?? null,
@@ -6814,29 +6829,27 @@ async function main() {
   let 明細法人日資料清單 = [];
   let 完整法人日資料清單 = [];
   let 法人追蹤;
+  const 法人目標日期 = 市場總覽.盤後資料日期 ?? 市場總覽.資料日期 ?? 指定市場查詢日期;
 
   try {
-    明細法人日資料清單 = await fetchRecentInstitutionalTrading(個股索引, 20, 市場總覽.資料日期 ?? 指定市場查詢日期);
+    明細法人日資料清單 = await fetchRecentInstitutionalTrading(個股索引, 20, 法人目標日期);
     const 部分法人日資料 = 明細法人日資料清單.filter((item) => item.完整性 === 'partial');
     完整法人日資料清單 = 明細法人日資料清單.filter((item) => item.完整性 !== 'partial');
     日資料清單 = 完整法人日資料清單.slice(0, 5);
-    法人追蹤 = buildInstitutionalTracker(日資料清單);
-    法人追蹤.stale = false;
-    法人追蹤.sourceHealth = {
-      status: 部分法人日資料.length ? 'partial' : 'healthy',
-      source: 'twse-tpex-daily-reports',
-      dataDate: 法人追蹤.資料日期,
-      partialDates: 部分法人日資料.map((item) => ({
-        date: item.日期,
-        missingMarkets: item.缺少市場 ?? [],
-      })),
-    };
+    const 前次法人追蹤 = 既有儀表板?.法人追蹤;
+    if (前次法人追蹤?.回溯交易日?.length >= 5 && 前次法人追蹤.資料日期 <= 法人目標日期 &&
+        (日資料清單.length < 5 || 前次法人追蹤.資料日期 > 日資料清單[0].日期)) {
+      throw new Error('本次完整日報不足 5 日或落後於前次完整快照');
+    }
+    法人追蹤 = buildInstitutionalTracker(日資料清單, 法人目標日期, 部分法人日資料);
   } catch (error) {
     明細法人日資料清單 = [];
     完整法人日資料清單 = [];
+    日資料清單 = [];
     const reason = error instanceof Error ? error.message : String(error);
+    const 快取法人追蹤 = 既有儀表板?.法人追蹤?.資料日期 <= 法人目標日期 ? 既有儀表板.法人追蹤 : null;
     法人追蹤 = {
-      ...(既有儀表板?.法人追蹤 ?? {
+      ...(快取法人追蹤 ?? {
         資料日期: null,
         回溯交易日: [],
         外資連買: [],
@@ -6847,9 +6860,10 @@ async function main() {
       }),
       stale: true,
       sourceHealth: {
-        status: 既有儀表板?.法人追蹤 ? 'stale' : 'unavailable',
-        source: 既有儀表板?.法人追蹤 ? 'deployed-cache' : null,
-        dataDate: 既有儀表板?.法人追蹤?.資料日期 ?? null,
+        status: 快取法人追蹤 ? 'stale' : 'unavailable',
+        source: 快取法人追蹤 ? 'deployed-cache' : null,
+        dataDate: 快取法人追蹤?.資料日期 ?? null,
+        requestedMarketDate: 法人目標日期,
         reason,
       },
     };
@@ -6925,9 +6939,11 @@ async function main() {
     ]),
   );
 
+  const misRows = [];
+  const collectLiveQuotes = 市場總覽.盤後資料日期 < formatTaipeiDate(現在);
   try {
-    const 即時個股索引 = 市場總覽.盤後資料日期 < formatTaipeiDate(現在)
-      ? await fetchMisStockSnapshotsBatch(個股候選清單.map((item) => item.code)) : new Map();
+    const 即時個股索引 = collectLiveQuotes
+      ? await fetchMisStockSnapshotsBatch(個股候選清單.map((item) => item.code), 12, fetchJson, misRows) : new Map();
     市場個股索引 = new Map([
       ...市場個股索引.entries(),
       ...[...即時個股索引.entries()].filter(([, item]) => item.marketDate > 市場總覽.盤後資料日期).map(([code, item]) => [
@@ -6986,6 +7002,15 @@ async function main() {
     法人資料沿用原因: 法人追蹤.sourceHealth?.reason ?? null,
     TDCC資料沿用: TDCC來源健康.status !== 'healthy',
   });
+  const intradayDate = [資料市場日, 市場總覽.盤後資料日期].filter(Boolean).sort().at(-1);
+  // The regular MIS pass is skipped after the daily close. Check at most one
+  // batch of missing charts, in parallel with other data preparation.
+  const missingIntraday = !collectLiveQuotes && intradayDate === formatTaipeiDate(現在)
+    ? 個股明細清單.filter(item => item.盤中走勢?.marketDate !== intradayDate || !item.盤中走勢?.points?.length)
+      .slice(0, 12).map(item => item.code) : [];
+  const intradayStatus = fetchMisStockSnapshotsBatch(missingIntraday, 12,
+    (url, options) => fetchJson(url, { ...options, 逾時毫秒: 4500, 重試次數: 1 }), misRows)
+    .then(() => fetchIntradayStatus({ marketDate: intradayDate, misRows, fetchJson }));
   const 訊號可信度資料 = buildSignalConfidenceStats({
     stockDetails: 個股明細清單,
     updatedAt: 產生時間,
@@ -7040,6 +7065,7 @@ async function main() {
     公司概況索引,
   });
   const 高股息持股 = await 高股息持股更新;
+  await writeJson(path.join(資料目錄, 'events', 'intraday.json'), await intradayStatus, 0);
   const 高股息主動基金 = await Promise.all(successes.filter(({ etf }) => dividendCategory(etf) === '台股')
     .map(async result => ({
       ...result, previous: await readJsonIfExists(path.join(ETF資料目錄, result.etf.code, 'previous.json')),
@@ -7119,6 +7145,12 @@ async function main() {
         readJsonIfExists(path.join(根目錄, 'public', file)),
       ]);
       const dateOf = obj => obj?.marketDate || obj?.snapshots?.at(-1)?.date || '';
+      if (stored && online && dateOf(stored) === dateOf(online)) {
+        // Preserve a newly computed adjustment set during an upgrade even if
+        // the production server still serves the previous format for the day.
+        if (stored.adjustments && !online.adjustments) return stored;
+        if (stored.backtest?.groups?.[0]?.adjustedStats && !online.backtest?.groups?.[0]?.adjustedStats) return stored;
+      }
       return dateOf(stored) > dateOf(online) ? stored : online ?? stored;
     },
     write: (name, data) => writeJson(path.join(選股雷達資料目錄, name), data, 0),

@@ -1,459 +1,301 @@
 {
   "code": "00990A",
   "name": "主動元大AI新經濟",
-  "fromDisclosureDate": "2026-12-04",
-  "toDisclosureDate": "2026-12-31",
+  "fromDisclosureDate": "2026-12-29",
+  "toDisclosureDate": "2026-12-30",
   "comparisonReady": true,
-  "added": [
+  "added": [],
+  "removed": [],
+  "increased": [
     {
-      "code": "RBLX US",
-      "name": "ROBLOX CORP -CLASS A",
-      "currentShares": 310100,
-      "currentWeight": 3.01,
-      "sharesDelta": 310100,
-      "weightDelta": 3.01
+      "code": "6324 JP",
+      "name": "HARMONIC DRIVE SYSTEMS INC",
+      "previousShares": 163600,
+      "currentShares": 259100,
+      "previousWeight": 0.88,
+      "currentWeight": 1.34,
+      "sharesDelta": 95500,
+      "weightDelta": 0.4600000000000001
     },
     {
       "code": "NTSK US",
       "name": "NETSKOPE INC-CL A",
-      "currentShares": 521700,
-      "currentWeight": 2.66,
-      "sharesDelta": 521700,
-      "weightDelta": 2.66
+      "previousShares": 521700,
+      "currentShares": 570600,
+      "previousWeight": 2.66,
+      "currentWeight": 3.12,
+      "sharesDelta": 48900,
+      "weightDelta": 0.45999999999999996
     },
     {
       "code": "OKTA US",
       "name": "OKTA INC",
-      "currentShares": 88844,
-      "currentWeight": 2.65,
-      "sharesDelta": 88844,
-      "weightDelta": 2.65
+      "previousShares": 88844,
+      "currentShares": 97144,
+      "previousWeight": 2.65,
+      "currentWeight": 3.01,
+      "sharesDelta": 8300,
+      "weightDelta": 0.3599999999999999
     },
     {
       "code": "CSCO US",
       "name": "CISCO SYSTEMS INC",
-      "currentShares": 117996,
-      "currentWeight": 1.96,
-      "sharesDelta": 117996,
-      "weightDelta": 1.96
+      "previousShares": 117996,
+      "currentShares": 132996,
+      "previousWeight": 1.96,
+      "currentWeight": 2.23,
+      "sharesDelta": 15000,
+      "weightDelta": 0.27
     },
     {
       "code": "FFIV US",
       "name": "F5 INC",
-      "currentShares": 31640,
-      "currentWeight": 1.78,
-      "sharesDelta": 31640,
-      "weightDelta": 1.78
-    },
-    {
-      "code": "ZS US",
-      "name": "ZSCALER INC",
-      "currentShares": 28400,
-      "currentWeight": 1.03,
-      "sharesDelta": 28400,
-      "weightDelta": 1.03
-    },
-    {
-      "code": "6324 JP",
-      "name": "HARMONIC DRIVE SYSTEMS INC",
-      "currentShares": 163600,
-      "currentWeight": 0.88,
-      "sharesDelta": 163600,
-      "weightDelta": 0.88
-    },
-    {
-      "code": "8996",
-      "name": "高力",
-      "currentShares": 184000,
-      "currentWeight": 0.85,
-      "sharesDelta": 184000,
-      "weightDelta": 0.85
-    },
-    {
-      "code": "CBRS US",
-      "name": "CEREBRAS SYSTEMS INC - A",
-      "currentShares": 45600,
-      "currentWeight": 0.67,
-      "sharesDelta": 45600,
-      "weightDelta": 0.67
-    },
-    {
-      "code": "LITE US",
-      "name": "LUMENTUM HOLDINGS INC",
-      "currentShares": 1444,
-      "currentWeight": 0.11,
-      "sharesDelta": 1444,
-      "weightDelta": 0.11
-    }
-  ],
-  "removed": [
-    {
-      "code": "GE US",
-      "name": "GENERAL ELECTRIC",
-      "previousShares": 75800,
-      "previousWeight": 3.01,
-      "sharesDelta": -75800,
-      "weightDelta": -3.01
-    },
-    {
-      "code": "LLY US",
-      "name": "ELI LILLY & CO",
-      "previousShares": 13340,
-      "previousWeight": 2.21,
-      "sharesDelta": -13340,
-      "weightDelta": -2.21
-    },
-    {
-      "code": "COHR US",
-      "name": "COHERENT CORP",
-      "previousShares": 63580,
-      "previousWeight": 1.95,
-      "sharesDelta": -63580,
-      "weightDelta": -1.95
-    },
-    {
-      "code": "SMTC US",
-      "name": "SEMTECH CORP",
-      "previousShares": 153600,
-      "previousWeight": 1.93,
-      "sharesDelta": -153600,
-      "weightDelta": -1.93
-    },
-    {
-      "code": "3017",
-      "name": "奇鋐",
-      "previousShares": 190000,
-      "previousWeight": 1.91,
-      "sharesDelta": -190000,
-      "weightDelta": -1.91
-    },
-    {
-      "code": "4004 JP",
-      "name": "RESONAC HOLDINGS CORP",
-      "previousShares": 179800,
-      "previousWeight": 1.85,
-      "sharesDelta": -179800,
-      "weightDelta": -1.85
-    },
-    {
-      "code": "HWM US",
-      "name": "HOWMET AEROSPACE INC",
-      "previousShares": 65100,
-      "previousWeight": 1.74,
-      "sharesDelta": -65100,
-      "weightDelta": -1.74
-    },
-    {
-      "code": "6857 JP",
-      "name": "ADVANTEST CORP",
-      "previousShares": 84800,
-      "previousWeight": 1.72,
-      "sharesDelta": -84800,
-      "weightDelta": -1.72
-    },
-    {
-      "code": "TTWO US",
-      "name": "TAKE-TWO INTERACTIVE SOFTWRE",
-      "previousShares": 60200,
-      "previousWeight": 1.7,
-      "sharesDelta": -60200,
-      "weightDelta": -1.7
-    },
-    {
-      "code": "ALAB US",
-      "name": "ASTERA LABS INC",
-      "previousShares": 59200,
-      "previousWeight": 1.44,
-      "sharesDelta": -59200,
-      "weightDelta": -1.44
-    },
-    {
-      "code": "MU US",
-      "name": "MICRON TECHNOLOGY INC",
-      "previousShares": 16425,
-      "previousWeight": 1.39,
-      "sharesDelta": -16425,
-      "weightDelta": -1.39
-    },
-    {
-      "code": "6098 JP",
-      "name": "RECRUIT HOLDINGS CO LTD",
-      "previousShares": 100200,
-      "previousWeight": 1.31,
-      "sharesDelta": -100200,
-      "weightDelta": -1.31
-    },
-    {
-      "code": "DELL US",
-      "name": "DELL TECHNOLOGIES -C",
-      "previousShares": 25760,
-      "previousWeight": 1.08,
-      "sharesDelta": -25760,
-      "weightDelta": -1.08
-    },
-    {
-      "code": "4062 JP",
-      "name": "IBIDEN CO LTD",
-      "previousShares": 190000,
-      "previousWeight": 0.84,
-      "sharesDelta": -190000,
-      "weightDelta": -0.84
-    },
-    {
-      "code": "3711",
-      "name": "日月光投控",
-      "previousShares": 380000,
-      "previousWeight": 0.76,
-      "sharesDelta": -380000,
-      "weightDelta": -0.76
-    },
-    {
-      "code": "2345",
-      "name": "智邦",
-      "previousShares": 128000,
-      "previousWeight": 0.73,
-      "sharesDelta": -128000,
-      "weightDelta": -0.73
-    },
-    {
-      "code": "STX US",
-      "name": "SEAGATE TECHNOLOGY HOLDINGS",
-      "previousShares": 10440,
-      "previousWeight": 0.71,
-      "sharesDelta": -10440,
-      "weightDelta": -0.71
-    }
-  ],
-  "increased": [
-    {
-      "code": "ANT US",
-      "name": "ANTHROPIC PBC-CL A",
-      "previousShares": 63300,
-      "currentShares": 387800,
-      "previousWeight": 0.83,
-      "currentWeight": 7.17,
-      "sharesDelta": 324500,
-      "weightDelta": 6.34
+      "previousShares": 31640,
+      "currentShares": 36080,
+      "previousWeight": 1.78,
+      "currentWeight": 2.05,
+      "sharesDelta": 4440,
+      "weightDelta": 0.2699999999999998
     },
     {
       "code": "NET US",
       "name": "CLOUDFLARE INC - CLASS A",
-      "previousShares": 79260,
+      "previousShares": 119820,
       "currentShares": 119820,
-      "previousWeight": 3.07,
-      "currentWeight": 5.86,
-      "sharesDelta": 40560,
-      "weightDelta": 2.7900000000000005
-    },
-    {
-      "code": "PANW US",
-      "name": "PALO ALTO NETWORKS INC",
-      "previousShares": 67000,
-      "currentShares": 94440,
-      "previousWeight": 3.18,
-      "currentWeight": 5.9,
-      "sharesDelta": 27440,
-      "weightDelta": 2.72
-    },
-    {
-      "code": "PLTR US",
-      "name": "PALANTIR TECHNOLOGIES INC-A",
-      "previousShares": 152542,
-      "currentShares": 230642,
-      "previousWeight": 3.29,
-      "currentWeight": 5.92,
-      "sharesDelta": 78100,
-      "weightDelta": 2.63
-    },
-    {
-      "code": "META US",
-      "name": "META PLATFORMS INC-CLASS A",
-      "previousShares": 64600,
-      "currentShares": 77800,
-      "previousWeight": 4.9,
-      "currentWeight": 6.91,
-      "sharesDelta": 13200,
-      "weightDelta": 2.01
-    },
-    {
-      "code": "APP US",
-      "name": "APPLOVIN CORP-CLASS A",
-      "previousShares": 62440,
-      "currentShares": 81120,
-      "previousWeight": 3.1,
-      "currentWeight": 4.93,
-      "sharesDelta": 18680,
-      "weightDelta": 1.8299999999999996
-    },
-    {
-      "code": "BE US",
-      "name": "BLOOM ENERGY CORP- A",
-      "previousShares": 106367,
-      "currentShares": 177407,
-      "previousWeight": 2.82,
-      "currentWeight": 4.55,
-      "sharesDelta": 71040,
-      "weightDelta": 1.73
-    },
-    {
-      "code": "ANET US",
-      "name": "ARISTA NETWORKS INC",
-      "previousShares": 78500,
-      "currentShares": 119300,
-      "previousWeight": 1.83,
-      "currentWeight": 3.42,
-      "sharesDelta": 40800,
-      "weightDelta": 1.5899999999999999
+      "previousWeight": 5.86,
+      "currentWeight": 6.1,
+      "sharesDelta": 0,
+      "weightDelta": 0.23999999999999932
     },
     {
       "code": "CRWD US",
       "name": "CROWDSTRIKE HOLDINGS INC - A",
-      "previousShares": 115363,
+      "previousShares": 147063,
       "currentShares": 147063,
-      "previousWeight": 3.24,
-      "currentWeight": 4.76,
-      "sharesDelta": 31700,
-      "weightDelta": 1.5199999999999996
+      "previousWeight": 4.76,
+      "currentWeight": 4.88,
+      "sharesDelta": 0,
+      "weightDelta": 0.1200000000000001
     },
     {
-      "code": "AVGO US",
-      "name": "BROADCOM INC",
-      "previousShares": 73720,
-      "currentShares": 84680,
-      "previousWeight": 2.95,
-      "currentWeight": 4.15,
-      "sharesDelta": 10960,
-      "weightDelta": 1.2000000000000002
+      "code": "PANW US",
+      "name": "PALO ALTO NETWORKS INC",
+      "previousShares": 94440,
+      "currentShares": 94440,
+      "previousWeight": 5.9,
+      "currentWeight": 6.02,
+      "sharesDelta": 0,
+      "weightDelta": 0.11999999999999922
+    },
+    {
+      "code": "ANT US",
+      "name": "ANTHROPIC PBC-CL A",
+      "previousShares": 387800,
+      "currentShares": 387800,
+      "previousWeight": 7.17,
+      "currentWeight": 7.26,
+      "sharesDelta": 0,
+      "weightDelta": 0.08999999999999986
+    },
+    {
+      "code": "PLTR US",
+      "name": "PALANTIR TECHNOLOGIES INC-A",
+      "previousShares": 230642,
+      "currentShares": 230642,
+      "previousWeight": 5.92,
+      "currentWeight": 5.99,
+      "sharesDelta": 0,
+      "weightDelta": 0.07000000000000028
     },
     {
       "code": "FROG US",
       "name": "JFROG LTD",
       "previousShares": 170308,
       "currentShares": 170308,
-      "previousWeight": 2.33,
-      "currentWeight": 2.53,
+      "previousWeight": 2.53,
+      "currentWeight": 2.59,
       "sharesDelta": 0,
-      "weightDelta": 0.19999999999999973
+      "weightDelta": 0.06000000000000005
+    },
+    {
+      "code": "2330",
+      "name": "台積電",
+      "previousShares": 385000,
+      "currentShares": 385000,
+      "previousWeight": 3.07,
+      "currentWeight": 3.09,
+      "sharesDelta": 0,
+      "weightDelta": 0.020000000000000018
+    },
+    {
+      "code": "ZS US",
+      "name": "ZSCALER INC",
+      "previousShares": 28400,
+      "currentShares": 28400,
+      "previousWeight": 1.03,
+      "currentWeight": 1.05,
+      "sharesDelta": 0,
+      "weightDelta": 0.020000000000000018
+    },
+    {
+      "code": "3443",
+      "name": "創意",
+      "previousShares": 22000,
+      "currentShares": 22000,
+      "previousWeight": 0.54,
+      "currentWeight": 0.56,
+      "sharesDelta": 0,
+      "weightDelta": 0.020000000000000018
+    },
+    {
+      "code": "8996",
+      "name": "高力",
+      "previousShares": 184000,
+      "currentShares": 184000,
+      "previousWeight": 0.85,
+      "currentWeight": 0.86,
+      "sharesDelta": 0,
+      "weightDelta": 0.010000000000000009
+    }
+  ],
+  "decreased": [
+    {
+      "code": "META US",
+      "name": "META PLATFORMS INC-CLASS A",
+      "previousShares": 77800,
+      "currentShares": 77800,
+      "previousWeight": 6.91,
+      "currentWeight": 6.69,
+      "sharesDelta": 0,
+      "weightDelta": -0.21999999999999975
     },
     {
       "code": "GOOGL US",
       "name": "ALPHABET INC-CL A",
       "previousShares": 159480,
       "currentShares": 159480,
-      "previousWeight": 5.46,
-      "currentWeight": 5.6,
+      "previousWeight": 5.6,
+      "currentWeight": 5.49,
       "sharesDelta": 0,
-      "weightDelta": 0.13999999999999968
-    }
-  ],
-  "decreased": [
-    {
-      "code": "MSFT US",
-      "name": "MICROSOFT CORP",
-      "previousShares": 107560,
-      "currentShares": 36160,
-      "previousWeight": 6.02,
-      "currentWeight": 2.05,
-      "sharesDelta": -71400,
-      "weightDelta": -3.9699999999999998
+      "weightDelta": -0.10999999999999943
     },
     {
-      "code": "SNOW US",
-      "name": "SNOWFLAKE INC",
-      "previousShares": 113600,
-      "currentShares": 42600,
-      "previousWeight": 3.99,
-      "currentWeight": 1.59,
-      "sharesDelta": -71000,
-      "weightDelta": -2.4000000000000004
-    },
-    {
-      "code": "2454",
-      "name": "聯發科",
-      "previousShares": 193000,
-      "currentShares": 81000,
-      "previousWeight": 2.7,
-      "currentWeight": 1.11,
-      "sharesDelta": -112000,
-      "weightDelta": -1.59
-    },
-    {
-      "code": "U US",
-      "name": "UNITY SOFTWARE INC",
-      "previousShares": 434100,
-      "currentShares": 199600,
-      "previousWeight": 2.7,
-      "currentWeight": 1.31,
-      "sharesDelta": -234500,
-      "weightDelta": -1.3900000000000001
-    },
-    {
-      "code": "AMD US",
-      "name": "ADVANCED MICRO DEVICES",
-      "previousShares": 42699,
-      "currentShares": 18099,
-      "previousWeight": 2.3,
-      "currentWeight": 1.06,
-      "sharesDelta": -24600,
-      "weightDelta": -1.2399999999999998
-    },
-    {
-      "code": "2330",
-      "name": "台積電",
-      "previousShares": 518000,
-      "currentShares": 385000,
-      "previousWeight": 4.26,
-      "currentWeight": 3.07,
-      "sharesDelta": -133000,
-      "weightDelta": -1.19
-    },
-    {
-      "code": "3443",
-      "name": "創意",
-      "previousShares": 57000,
-      "currentShares": 22000,
-      "previousWeight": 1.29,
-      "currentWeight": 0.54,
-      "sharesDelta": -35000,
-      "weightDelta": -0.75
+      "code": "AVGO US",
+      "name": "BROADCOM INC",
+      "previousShares": 84680,
+      "currentShares": 84680,
+      "previousWeight": 4.15,
+      "currentWeight": 4.07,
+      "sharesDelta": 0,
+      "weightDelta": -0.08000000000000007
     },
     {
       "code": "AMZN US",
       "name": "AMAZON.COM INC",
-      "previousShares": 151860,
+      "previousShares": 118980,
       "currentShares": 118980,
-      "previousWeight": 4.68,
-      "currentWeight": 4.01,
-      "sharesDelta": -32880,
-      "weightDelta": -0.6699999999999999
-    },
-    {
-      "code": "6787 JP",
-      "name": "MEIKO ELECTRONICS CO LTD",
-      "previousShares": 116600,
-      "currentShares": 69400,
-      "previousWeight": 0.95,
-      "currentWeight": 0.58,
-      "sharesDelta": -47200,
-      "weightDelta": -0.37
+      "previousWeight": 4.01,
+      "currentWeight": 3.95,
+      "sharesDelta": 0,
+      "weightDelta": -0.05999999999999961
     },
     {
       "code": "SHOP US",
       "name": "SHOPIFY INC - CLASS A",
-      "previousShares": 162900,
+      "previousShares": 123600,
       "currentShares": 123600,
-      "previousWeight": 2.73,
-      "currentWeight": 2.7,
-      "sharesDelta": -39300,
+      "previousWeight": 2.7,
+      "currentWeight": 2.65,
+      "sharesDelta": 0,
+      "weightDelta": -0.050000000000000266
+    },
+    {
+      "code": "CBRS US",
+      "name": "CEREBRAS SYSTEMS INC - A",
+      "previousShares": 45600,
+      "currentShares": 45600,
+      "previousWeight": 0.67,
+      "currentWeight": 0.64,
+      "sharesDelta": 0,
+      "weightDelta": -0.030000000000000027
+    },
+    {
+      "code": "ANET US",
+      "name": "ARISTA NETWORKS INC",
+      "previousShares": 119300,
+      "currentShares": 119300,
+      "previousWeight": 3.42,
+      "currentWeight": 3.39,
+      "sharesDelta": 0,
       "weightDelta": -0.029999999999999805
+    },
+    {
+      "code": "APP US",
+      "name": "APPLOVIN CORP-CLASS A",
+      "previousShares": 81120,
+      "currentShares": 81120,
+      "previousWeight": 4.93,
+      "currentWeight": 4.9,
+      "sharesDelta": 0,
+      "weightDelta": -0.02999999999999936
+    },
+    {
+      "code": "AMD US",
+      "name": "ADVANCED MICRO DEVICES",
+      "previousShares": 18099,
+      "currentShares": 18099,
+      "previousWeight": 1.06,
+      "currentWeight": 1.04,
+      "sharesDelta": 0,
+      "weightDelta": -0.020000000000000018
+    },
+    {
+      "code": "RBLX US",
+      "name": "ROBLOX CORP -CLASS A",
+      "previousShares": 310100,
+      "currentShares": 310100,
+      "previousWeight": 3.01,
+      "currentWeight": 2.99,
+      "sharesDelta": 0,
+      "weightDelta": -0.019999999999999574
+    },
+    {
+      "code": "U US",
+      "name": "UNITY SOFTWARE INC",
+      "previousShares": 199600,
+      "currentShares": 199600,
+      "previousWeight": 1.31,
+      "currentWeight": 1.3,
+      "sharesDelta": 0,
+      "weightDelta": -0.010000000000000009
+    },
+    {
+      "code": "6787 JP",
+      "name": "MEIKO ELECTRONICS CO LTD",
+      "previousShares": 69400,
+      "currentShares": 69400,
+      "previousWeight": 0.58,
+      "currentWeight": 0.57,
+      "sharesDelta": 0,
+      "weightDelta": -0.010000000000000009
+    },
+    {
+      "code": "MSFT US",
+      "name": "MICROSOFT CORP",
+      "previousShares": 36160,
+      "currentShares": 36160,
+      "previousWeight": 2.05,
+      "currentWeight": 2.04,
+      "sharesDelta": 0,
+      "weightDelta": -0.009999999999999787
     }
   ],
   "summary": {
     "comparisonReady": true,
-    "addedCount": 10,
-    "removedCount": 17,
-    "increasedCount": 12,
-    "decreasedCount": 10,
-    "totalChangeCount": 49
+    "addedCount": 0,
+    "removedCount": 0,
+    "increasedCount": 15,
+    "decreasedCount": 13,
+    "totalChangeCount": 28
   }
 }

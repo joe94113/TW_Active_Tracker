@@ -1,5 +1,6 @@
 <script setup>
-import { computed, defineAsyncComponent, onMounted } from 'vue';
+import RecoveredMarketDays from '../components/RecoveredMarketDays.vue';
+import { computed, defineAsyncComponent, onMounted, shallowRef } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import { FunnelIcon } from '@heroicons/vue/24/outline';
 import InvestorCenterHeader from '../components/InvestorCenterHeader.vue';
@@ -12,6 +13,7 @@ const StockScannerPage = defineAsyncComponent(() => import('./StockScannerPage.v
 const StockRadarPage = defineAsyncComponent(() => import('./StockRadarPage.vue'));
 
 const route = useRoute();
+const replayHistory = shallowRef(null);
 const { dashboard, manifest, stockList, stockSearchList, loadGlobalData } = useGlobalData();
 
 const allowedViews = new Set(['custom', 'recommended']);
@@ -148,7 +150,8 @@ onMounted(() => {
           </div>
         </section>
 
-        <StockRadarPage class="stock-radar-full-view" />
+        <StockRadarPage class="stock-radar-full-view" @history="replayHistory = $event" />
+        <RecoveredMarketDays :history="replayHistory" />
       </template>
     </div>
   </section>

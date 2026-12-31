@@ -6,6 +6,8 @@ import {
   REQUIRED_FUTURES_CONTRACT_CODES,
 } from './lib/futures-quality.mjs';
 
+import { verifiesPcfDateCorrection } from './lib/market-audit.mjs';
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function parseArgs(argv) {
@@ -88,10 +90,14 @@ async function loadDataDirectory(dataDir) {
     ? await readJson(path.join(dataDir, 'radar', 'potential.json')) : null;
   const search = manifest?.stockSearchPath
     ? await readJson(path.join(dataDir, 'stocks', 'search.json')) : null;
-  return { manifest, dashboard, stockIndex, potential, search };
+  const fund = manifest?.latestOverview?.find(x => x.code === '00990A');
+  const previous = fund?.sourceHealth?.retrievalTransport === 'yuanta-pcf-valuation'
+    ? await readJson(path.join(dataDir, 'etfs', fund.code, 'previous.json')).catch(() => null)
+    : null;
+  return { manifest, dashboard, stockIndex, potential, search, previous };
 }
 
-function buildMetrics({ manifest, dashboard, stockIndex = null }, source) {
+function buildMetrics({ manifest, dashboard, stockIndex = null, previous = null }, source) {
   const marketOverview = dashboard?.['市場總覽'];
   const etfOverview = dashboard?.['主動ETF總覽'];
   const institutionalOverview = dashboard?.['法人追蹤'];
@@ -170,6 +176,10 @@ function buildMetrics({ manifest, dashboard, stockIndex = null }, source) {
     ).size,
     futuresContractIssues: getFuturesSnapshotIssues(futuresOverview),
     etfCount: etfCounts.length > 0 ? Math.min(...etfCounts) : 0,
+    yuanta: manifest?.latestOverview?.find(x => x.code === '00990A'),
+    previousPcf: previous && { code: previous.code, pcfDate: previous.pcfDate, valuationDate: previous.valuationDate,
+      retrievalTransport: previous.retrievalTransport, disclosureDate: previous.disclosureDate,
+      nav: previous.nav, aum: previous.aum, holdingsCount: previous.holdings?.length },
     disclosureByFund: Object.fromEntries((Array.isArray(manifest?.latestOverview) ? manifest.latestOverview : [])
       .filter(fund => fund?.code && isIsoDate(fund.disclosureDate))
       .map(fund => [fund.code, fund.disclosureDate])),
@@ -413,6 +423,10 @@ function validateMetrics(candidate, baseline, thresholds) {
       const candidateDate = candidate.disclosureByFund[code];
       if (!candidateDate) errors.push('Missing ETF disclosure previously available: ' + code);
       else if (candidateDate < date) {
+        if (code === '00990A' && verifiesPcfDateCorrection(baseline.yuanta, candidate.yuanta, candidate.previousPcf)) {
+          console.log('[data-quality] Verified prior PCF effective date ' + date + ' against holdings dated ' + candidate.previousPcf.valuationDate);
+          continue;
+        }
         errors.push('ETF ' + code + ' disclosure date regressed from ' + date + ' to ' + candidateDate + '.');
       }
     }

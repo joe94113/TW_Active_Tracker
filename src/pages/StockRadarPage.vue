@@ -1,5 +1,4 @@
 ﻿<script setup>
-import RecoveredMarketDays from '../components/RecoveredMarketDays.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import StatusCard from '../components/StatusCard.vue';
@@ -14,6 +13,7 @@ import { getThemeToneLabel } from '../lib/themeRadar';
 
 const { manifest, dashboard, stockList, stockSearchList, isLoading, errorMessage, loadGlobalData } = useGlobalData();
 
+const emit = defineEmits(['history']);
 const replayHistory = ref(null);
 const isReplayLoading = ref(false);
 const replayError = ref('');
@@ -204,6 +204,7 @@ async function loadReplayHistory() {
     replayHistory.value = null;
     replayError.value = error instanceof Error ? error.message : '選股回放載入失敗';
   } finally {
+    emit('history', replayHistory.value);
     isReplayLoading.value = false;
   }
 }
@@ -486,8 +487,6 @@ function getReplayMetricClass(value) {
               <span class="meta-chip">{{ formatNumber(replayOverview.snapshotCount, 0) }} 份紀錄</span>
             </div>
 
-            <p v-if="replayHistory?.gaps?.missing?.length" class="ir-data-note is-warning">缺少 {{ replayHistory.gaps.missing.length }} 個交易日的原始排行，最近連續紀錄從 {{ replayHistory.gaps.consecutiveFrom }} 起。績效只統計有留存的訊號。</p>
-            <RecoveredMarketDays :history="replayHistory" />
             <div v-if="replayOverview.snapshotCount" class="replay-overview-grid">
               <button
                 v-for="horizon in [3, 5, 10]"

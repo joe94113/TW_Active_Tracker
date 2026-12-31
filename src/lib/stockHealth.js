@@ -51,7 +51,18 @@ function getSignalConfidence(source = {}) {
 // TWSE and TPEx report common-stock margin changes in lots (張).
 const MARGIN_SURGE_LOTS = 800;
 
+function isCurrentReport(report, marketDate, kind) {
+  const date = report?.[kind + 'Date'] ?? report?.days?.[0]?.date ?? report?.date;
+  const status = report?.[kind + 'Status'] ?? report?.sourceHealth?.status;
+  const expected = marketDate ?? report?.priceDate ?? report?.sourceHealth?.requestedMarketDate;
+  if (report?.stale || status === 'stale' || status === 'unavailable') return false;
+  if (report?.sourceHealth?.requestedMarketDate && date !== report.sourceHealth.requestedMarketDate) return false;
+  if (kind === 'margin' && status === 'partial') return false;
+  return !expected || date === expected;
+}
+
 export function getMarginSurge(source = {}) {
+  if (!isCurrentReport(source, null, 'margin')) return false;
   return Boolean(
     source?.hasMarginSurge ||
       (toNumber(source?.marginUsage) !== null && toNumber(source?.marginUsage) >= 40) ||
@@ -184,9 +195,10 @@ export function buildSummaryHealthScore(stock = {}) {
   const dayChangePercent = toNumber(stock.changePercent);
   const dividendYield = toNumber(stock.dividendYield);
   const pePercentile = getIndustryPePercentile(stock);
-  const foreign5Day = toNumber(stock.foreign5Day);
-  const investmentTrust5Day = toNumber(stock.investmentTrust5Day);
-  const total5Day = toNumber(stock.total5Day);
+  const currentFlows = isCurrentReport(stock, stock.priceDate, 'institutional');
+  const foreign5Day = currentFlows ? toNumber(stock.foreign5Day) : null;
+  const investmentTrust5Day = currentFlows ? toNumber(stock.investmentTrust5Day) : null;
+  const total5Day = currentFlows ? toNumber(stock.total5Day) : null;
   const activeEtfCount = toNumber(stock.activeEtfCount);
   const signalCount = toNumber(stock.signalCount);
   const signalConfidence = getSignalConfidence(stock);
@@ -279,7 +291,8 @@ export function buildOverheatWarnings(detail, options = {}) {
   const latestSummary = detail?.最新摘要 ?? {};
   const latestIndicators = detail?.最新指標 ?? {};
   const reminders = detail?.交易提醒 ?? {};
-  const margin = detail?.融資融券 ?? {};
+  const margin = isCurrentReport(detail?.融資融券, options.marketDate ?? detail?.priceDate, 'margin')
+    ? detail?.融資融券 ?? {} : {};
   const foreignTargetPrice = detail?.foreignTargetPrice ?? {};
   const close = toNumber(options.currentClose) ?? toNumber(latestSummary.close);
   const ma20 = toNumber(latestIndicators.maMedium ?? latestIndicators.ma20);
@@ -416,7 +429,10 @@ export function buildStockHealthScore(detail, options = {}) {
   const latestSummary = detail?.最新摘要 ?? {};
   const latestIndicators = detail?.最新指標 ?? {};
   const financials = detail?.財務資料 ?? {};
-  const institutional = detail?.法人買賣?.summary ?? {};
+  const marketDate = options.marketDate ?? detail?.priceDate;
+  const currentFlows = isCurrentReport(detail?.法人買賣, marketDate, 'institutional');
+  const institutional = currentFlows ? detail?.法人買賣?.summary ?? {} : {};
+  const marginCurrent = isCurrentReport(detail?.融資融券, marketDate, 'margin');
   const activeEtfExposure = detail?.主動ETF曝光 ?? {};
   const industryComparison = detail?.同產業比較 ?? {};
   const foreignTargetPrice = detail?.foreignTargetPrice ?? {};
@@ -441,7 +457,7 @@ export function buildStockHealthScore(detail, options = {}) {
   const foreign5Day = toNumber(institutional.foreign5Day);
   const investmentTrust5Day = toNumber(institutional.investmentTrust5Day);
   const total5Day = toNumber(institutional.total5Day);
-  const marginChange = toNumber(detail?.融資融券?.marginChange ?? undefined);
+  const marginChange = marginCurrent ? toNumber(detail?.融資融券?.marginChange ?? undefined) : null;
   const activeEtfCount = toNumber(activeEtfExposure.count);
   const rank20Day = toNumber(industryComparison.rank20Day);
   const peerCount = toNumber(industryComparison.peerCount);
@@ -449,7 +465,7 @@ export function buildStockHealthScore(detail, options = {}) {
   const targetPremium = toNumber(foreignTargetPrice.premiumToClose ?? undefined);
   const { isUnderDisposition, hasAttention, hasChangedTrading } = extractDispositionRisk(reminders);
   const warningCount = buildOverheatWarnings(detail, options).length;
-  const marginSurge = getMarginSurge({
+  const marginSurge = marginCurrent && getMarginSurge({
     hasMarginSurge: options.hasMarginSurge,
     marginUsage: detail?.融資融券?.marginUsage,
     marginChange,
@@ -545,11 +561,13 @@ export function buildStockHealthScore(detail, options = {}) {
       'chip',
       '籌碼面',
       chipScore,
-      chipScore >= 75
-        ? '法人與資金流向偏多，短線支撐較完整。'
-        : chipScore >= 55
-          ? '籌碼有改善，但還沒有強到可以忽略風險。'
-          : '籌碼支持度偏弱，容易出現衝高後整理。',
+      !currentFlows || !marginCurrent
+        ? '同日法人或資券資料未齊，僅採用已核對日期的數據。'
+        : chipScore >= 75
+          ? '法人與資金流向偏多，短線支撐較完整。'
+          : chipScore >= 55
+            ? '籌碼有改善，但還沒有強到可以忽略風險。'
+            : '籌碼支持度偏弱，容易出現衝高後整理。',
     ),
     createSection(
       'fundamental',

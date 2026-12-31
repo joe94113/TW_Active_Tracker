@@ -422,8 +422,6 @@ function formatChangeTone(value) {
           <p>正在讀取近 5 / 10 / 20 日的題材輪動快照。</p>
         </div>
         <template v-else-if="historyOverview.snapshotCount">
-          <p v-if="themeHistory?.gaps?.missing?.length" class="ir-data-note is-warning">缺少 {{ themeHistory.gaps.missing.length }} 個交易日紀錄。升降比較從 {{ themeHistory.gaps.consecutiveFrom }} 連續資料起算。</p>
-            <RecoveredMarketDays :history="themeHistory" />
           <section class="theme-history-summary-grid">
             <article class="sub-panel theme-history-summary-card">
               <span class="theme-spotlight-label">目前主線</span>
@@ -497,6 +495,7 @@ function formatChangeTone(value) {
         </template>
       </section>
 
+      <RecoveredMarketDays :history="themeHistory" />
       <section class="theme-page-layout">
         <aside class="theme-sidebar">
           <article class="panel theme-sidebar-card theme-sidebar-card-sticky">

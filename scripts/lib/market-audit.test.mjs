@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { recoverMarketDays, mergeStored, markGaps, compactSearch, scanSummary } from './market-audit.mjs';
+import { verifiesPcfDateCorrection, recoverMarketDays, mergeStored, markGaps, compactSearch, scanSummary } from './market-audit.mjs';
 import { marketStatus, describeSources } from '../../src/lib/marketStatus.js';
 import { collectResearch, normalizeRelease, parseAdjustments, backfillReleases } from './official-research.mjs';
 import { buildThemeHistoryOverview } from '../../src/lib/themeHistory.js';
@@ -88,4 +88,17 @@ test('fill missing turnover only for known missing sessions without inserting a 
   },d=>d);
   assert.deepEqual(dest.marketSessions,[{date:day,index:32000.23,shares:9000,turnover:90000}]);
   assert.deepEqual(dest.snapshots,[]);
+});
+
+test('legacy PCF dates require a matching dated portfolio and can only be corrected once', () => {
+  const old = { code: '00990A', disclosureDate: '2026-12-31', aum: 26862402530, nav: 13.68, holdingsCount: 32 };
+  const retrievalTransport = 'yuanta-pcf-valuation';
+  const prev = { ...old, disclosureDate: '2026-12-29', valuationDate: '2026-12-29', pcfDate: old.disclosureDate, retrievalTransport };
+  const next = { code: old.code, disclosureDate: '2026-12-30', sourceHealth: { retrievalTransport, valuationDate: '2026-12-30' } };
+  assert.equal(verifiesPcfDateCorrection(old,next,prev),true);
+  for (const patch of [{aum:1},{nav:1},{holdingsCount:1},{pcfDate:prev.valuationDate},{valuationDate:old.disclosureDate}]) {
+    assert.equal(verifiesPcfDateCorrection(old,next,{...prev,...patch}),false);
+  }
+  assert.equal(verifiesPcfDateCorrection({...old,sourceHealth:{retrievalTransport}},next,prev),false);
+  assert.equal(verifiesPcfDateCorrection(old,next,null),false);
 });

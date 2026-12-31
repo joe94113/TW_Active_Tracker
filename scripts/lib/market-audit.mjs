@@ -60,3 +60,16 @@ export async function recoverMarketDays(histories, readMonth, normalizeDate) {
     h.marketSessions = h.gaps.missing.map(d => recovered.get(d)).filter(Boolean);
   }
 }
+
+// An earlier release used the subscription date. Reconcile the *same* fund
+// assets and share list count against its dated PCF before changing the basis.
+export function verifiesPcfDateCorrection(old, next, previous) {
+  const transport = 'yuanta-pcf-valuation';
+  return old?.code === '00990A' && !old.sourceHealth?.retrievalTransport
+    && next?.code === old.code && next.sourceHealth?.retrievalTransport === transport
+    && next.sourceHealth.valuationDate === next.disclosureDate
+    && previous?.code === old.code && previous.retrievalTransport === transport
+    && previous.pcfDate === old.disclosureDate && previous.disclosureDate === previous.valuationDate
+    && previous.valuationDate < next.disclosureDate && next.disclosureDate < old.disclosureDate
+    && ['nav','aum','holdingsCount'].every(key => old[key] > 0 && old[key] === previous[key]);
+}

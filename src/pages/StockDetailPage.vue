@@ -21,9 +21,11 @@ import { useLiveStockSnapshot } from '../composables/useLiveStockSnapshot';
 import { useSeoMeta } from '../composables/useSeoMeta';
 import { useStockDetail } from '../composables/useStockDetail';
 import { useTomorrowWatchCodes } from '../composables/useTomorrowWatchCodes';
+import { fetchOptionalJson } from '../lib/api';
+import { resolveIntradayStatus } from '../lib/intradayStatus';
 import { getDataFreshnessStatus } from '../lib/dataFreshness';
 import { hasFiniteNumber, hasItems, hasText, toFiniteNumber, uniqueBy } from '../lib/dataAvailability';
-import { formatAmount, formatDate, formatLots, formatNumber, formatPercent, formatPriceDelta } from '../lib/formatters';
+import { formatAmount, formatDate, formatLots, formatNumber, formatPercent, formatPriceDelta, formatSignedNumber } from '../lib/formatters';
 import { buildLargeHolderCostZone, buildStockEventCalendar } from '../lib/stockInsights';
 import { buildOverheatWarnings, buildStockHealthScore } from '../lib/stockHealth';
 
@@ -33,19 +35,31 @@ const activeTab = ref('overview');
 
 const { detail, isLoading, isEnhancing, errorMessage } = useStockDetail(stockCode);
 const { snapshot, isLoading: isSnapshotLoading, refresh } = useLiveStockSnapshot(stockCode);
-const { loadGlobalData } = useGlobalData();
+const { dashboard, loadGlobalData } = useGlobalData();
+const intradayReport = ref(null);
 const { isFavorite, toggleFavorite } = useFavoriteStocks();
 const { isWatched, toggleWatch } = useTomorrowWatchCodes();
 
 onMounted(loadGlobalData);
+onMounted(async () => {
+  intradayReport.value = await fetchOptionalJson('data/events/intraday.json').catch(() => null);
+});
 
 const latestSummary = computed(() => detail.value?.最新摘要 ?? {});
 const latestIndicators = computed(() => detail.value?.最新指標 ?? {});
 const institutional = computed(() => detail.value?.法人買賣 ?? null);
 const institutionalDays = computed(() => institutional.value?.days ?? []);
 const institutionalSummary = computed(() => institutional.value?.summary ?? {});
+const margin = computed(() => detail.value?.融資融券 ?? null);
+const marginRows = computed(() => [
+  { label: '融資餘額', value: margin.value?.marginToday, delta: margin.value?.marginChange },
+  { label: '融券餘額', value: margin.value?.shortToday, delta: margin.value?.shortChange },
+].filter(row => hasFiniteNumber(row.value)));
 const priceRows = computed(() => detail.value?.歷史資料 ?? []);
 const recentRows = computed(() => priceRows.value.slice(-5).reverse());
+const intraday = computed(() => resolveIntradayStatus({
+  detail: detail.value, market: dashboard.value?.市場總覽, report: intradayReport.value, snapshot: snapshot.value,
+}));
 
 const displayQuote = computed(() => ({
   price: toFiniteNumber(snapshot.value?.lastPrice) ?? toFiniteNumber(latestSummary.value.close),
@@ -61,13 +75,28 @@ const freshness = computed(() => getDataFreshnessStatus({
   generatedAt: displayQuote.value.updatedAt,
   marketDate: displayQuote.value.marketDate,
 }));
+const previousQuote = computed(() => Boolean(displayQuote.value.marketDate && displayQuote.value.marketDate < intraday.value.date));
+
+function reportCaption(report, date) {
+  if (!date) return '尚無日報';
+  const statuses = [`截至 ${formatDate(date)}`];
+  if (report?.stale || report?.sourceHealth?.status === 'stale') statuses.push('沿用快取');
+  const requested = [intraday.value.date, displayQuote.value.marketDate, report?.sourceHealth?.requestedMarketDate].filter(Boolean).sort().at(-1);
+  if (requested && date < requested) statuses.push(`${formatDate(requested)} 資料待補`);
+  else if (report?.sourceHealth?.status === 'partial') statuses.push('部分日期缺漏');
+  return statuses.join(' · ');
+}
+const institutionalCaption = computed(() => reportCaption(institutional.value, institutionalDays.value[0]?.date));
+const marginCaption = computed(() => reportCaption(margin.value, margin.value?.date));
 
 const largeHolderCostZone = computed(() => buildLargeHolderCostZone(detail.value));
 const health = computed(() => buildStockHealthScore(detail.value, {
   currentClose: displayQuote.value.price,
+  marketDate: intraday.value.date ?? displayQuote.value.marketDate,
 }));
 const overheatWarnings = computed(() => buildOverheatWarnings(detail.value, {
   currentClose: displayQuote.value.price,
+  marketDate: intraday.value.date ?? displayQuote.value.marketDate,
 }));
 
 const eventItems = computed(() => uniqueBy([
@@ -82,13 +111,20 @@ const eventItems = computed(() => uniqueBy([
 
 const tabs = computed(() => [
   { key: 'overview', label: '重點', show: true },
-  { key: 'charts', label: '走勢', show: hasItems(detail.value?.歷史資料) || hasItems(detail.value?.盤中走勢?.points) },
-  { key: 'chips', label: '法人籌碼', show: hasItems(detail.value?.法人買賣?.days) || hasItems(detail.value?.持股分散?.bands) },
+  { key: 'charts', label: '走勢', show: Boolean(detail.value) },
+  { key: 'chips', label: '法人籌碼', show: hasItems(institutionalDays.value) || hasItems(marginRows.value) || hasItems(detail.value?.持股分散?.bands) },
   { key: 'valuation', label: '估值', show: Boolean(detail.value?.評價面 || detail.value?.財務資料) },
   { key: 'events', label: '事件', show: eventItems.value.length > 0 },
 ].filter((item) => item.show));
 
 const decision = computed(() => {
+  if (intraday.value.state === 'halt' || intraday.value.state === 'noTrades') {
+    return {
+      title: formatDate(intraday.value.date) + ' ' + intraday.value.title,
+      note: intraday.value.message + (previousQuote.value ? '上方價格沿用 ' + formatDate(displayQuote.value.marketDate) + ' 的行情。' : ''),
+      tone: 'neutral',
+    };
+  }
   if (freshness.value.isStale) {
     return {
       title: '資料日回看：暫不做今日判斷',
@@ -211,15 +247,16 @@ useSeoMeta(() => ({
               <h1>{{ stockCode }} {{ detail.name }}</h1>
               <span v-for="tag in companyTags" :key="tag" class="ir-badge">{{ tag }}</span>
             </div>
-            <p class="ir-muted">資料日 {{ formatDate(displayQuote.marketDate) }}<span v-if="displayQuote.source"> · {{ displayQuote.source }}</span></p>
+            <p class="ir-muted">行情日 {{ formatDate(displayQuote.marketDate) }}<span v-if="displayQuote.source"> · {{ displayQuote.source }}</span></p>
+            <p v-if="!detail.limitedCoverage" class="ir-muted">法人{{ institutionalCaption }}<br>資券{{ marginCaption }}</p>
           </div>
 
           <div v-if="hasFiniteNumber(displayQuote.price)" class="stock-price-block">
-            <span>股價</span><strong>{{ formatNumber(displayQuote.price) }}</strong>
+            <span>{{ previousQuote ? '前次價格' : '股價' }}</span><strong>{{ formatNumber(displayQuote.price) }}</strong>
           </div>
 
           <div v-if="hasFiniteNumber(displayQuote.changePercent)" class="stock-price-block">
-            <span>當日漲跌</span>
+            <span>{{ previousQuote ? '前次漲跌' : '當日漲跌' }}</span>
             <strong :class="displayQuote.changePercent >= 0 ? 'ir-text-up' : 'ir-text-down'">
               {{ formatPriceDelta(displayQuote.change) }} ({{ formatPercent(displayQuote.changePercent) }})
             </strong>
@@ -273,7 +310,7 @@ useSeoMeta(() => ({
             </section>
 
             <section v-if="institutionalRows.length" class="ir-surface ir-section">
-              <div class="ir-section-head"><div><h2>法人籌碼</h2><p>近 5 個有資料交易日，單位：股</p></div></div>
+              <div class="ir-section-head"><div><h2>法人籌碼</h2><p>{{ institutionalCaption }} · 近 5 日合計（股）</p></div></div>
               <div class="ir-list">
                 <div v-for="item in institutionalRows" :key="item.label" class="ir-list-row action-reference-row">
                   <span>{{ item.label }}</span><strong :class="item.value >= 0 ? 'ir-text-up' : 'ir-text-down'">{{ formatAmount(item.value) }}</strong>
@@ -312,14 +349,33 @@ useSeoMeta(() => ({
       </template>
 
       <template v-else-if="activeTab === 'charts'">
+        <section v-if="!intraday.series" class="ir-surface ir-section">
+          <div class="ir-section-head">
+            <div>
+              <h2>盤中分時圖 · {{ intraday.title }}</h2>
+              <p>{{ formatDate(intraday.date) }} · {{ intraday.message }}</p>
+              <p v-if="previousQuote">最近可核對的股價日期為 {{ formatDate(displayQuote.marketDate) }}。</p>
+              <a v-if="intraday.url" class="code-link" :href="intraday.url" target="_blank" rel="noopener noreferrer">{{ intraday.label }}</a>
+            </div>
+          </div>
+        </section>
         <TechnicalChart v-if="priceRows.length" :data="detail" :holder-cost-zone="largeHolderCostZone" :title="`${detail.name} 中期走勢`" />
-        <IntradayChart v-if="detail?.盤中走勢?.points?.length" :data="detail.盤中走勢" :title="`${detail.name} 盤中走勢`" />
+        <IntradayChart v-if="intraday.series" :data="intraday.series" :title="`${detail.name} 盤中走勢`" />
       </template>
 
       <template v-else-if="activeTab === 'chips'">
+        <section v-if="marginRows.length" class="ir-surface ir-section">
+          <div class="ir-section-head"><div><h2>融資融券</h2><p>{{ marginCaption }}</p></div></div>
+          <div class="valuation-grid">
+            <article v-for="row in marginRows" :key="row.label" class="valuation-item">
+              <span>{{ row.label }}</span><strong>{{ formatNumber(row.value) }} 張</strong>
+              <small v-if="hasFiniteNumber(row.delta)">較前一交易日 {{ formatSignedNumber(row.delta) }} 張</small>
+            </article>
+          </div>
+        </section>
         <HolderStructureChart v-if="detail?.持股分散?.bands?.length" :data="detail.持股分散" />
         <section v-if="dailyInstitutionRows.length" class="ir-surface ir-section">
-          <div class="ir-section-head"><div><h2>法人逐日買賣超</h2><p>單位：股</p></div></div>
+          <div class="ir-section-head"><div><h2>法人逐日買賣超</h2><p>{{ institutionalCaption }} · 單位為股</p></div></div>
           <div class="ir-table-wrap">
             <table class="ir-table chip-table">
               <thead><tr><th>日期</th><th class="is-number">外資</th><th class="is-number">投信</th><th class="is-number">自營商</th><th class="is-number">合計</th></tr></thead>

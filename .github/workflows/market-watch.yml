@@ -8,20 +8,55 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+    inputs:
+      next_slot:
+        description: 'Test the next refresh slot within 20 minutes on the verification branch only'
+        type: boolean
+        default: false
+        required: false
 
 permissions:
   contents: read
   actions: write
 
 concurrency:
-  group: market-freshness-check
+  group: market-freshness-check-${{ github.event_name == 'workflow_dispatch' && 'preview' || 'live' }}
   cancel-in-progress: false
 
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 23
     steps:
+      - name: Wait for the next configured refresh time (verification only)
+        if: github.event_name == 'workflow_dispatch' && inputs.next_slot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node --input-type=module - <<'NODE'
+          const url = 'https://api.github.com/repos/' + process.env.GITHUB_REPOSITORY
+            + '/contents/.github/workflows/refresh-data.yml?ref=' + process.env.GITHUB_SHA;
+          const response = await fetch(url, {redirect:'error',headers:{
+            authorization:'Bearer '+process.env.GH_TOKEN,accept:'application/vnd.github.raw+json',
+          }});
+          if (!response.ok) throw new Error('Cannot inspect refresh configuration: '+response.status);
+          const yaml = await response.text();
+          const expand = field => field.split(',').flatMap(part => {
+            const [a,b=a] = part.split('-').map(Number);
+            return Array.from({length:b-a+1},(_,i)=>a+i);
+          });
+          const slots = [...yaml.matchAll(/- cron: '([\d,]+) ([\d,-]+) \* \* 1-5'/g)];
+          const now = new Date();
+          const times = slots.flatMap(([,mins,hours])=>expand(hours).flatMap(h=>expand(mins).map(m=>{
+            const time = new Date(now);
+            time.setUTCHours(h,m,0,0);
+            return time;
+          }))).filter(t=>t>now && t-now<=20*60_000 && t.getUTCDay()%6!==0).sort((a,b)=>a-b);
+          if (!times.length) throw new Error('No configured weekday refresh in the next 20 minutes.');
+          console.log('Next configured UTC refresh:', times[0].toISOString());
+          await new Promise(resolve=>setTimeout(resolve,Math.max(0,times[0]-Date.now())));
+          console.log('Verification timer fired:',new Date().toISOString());
+          NODE
       - name: Check production timestamp and recover a missed run
         env:
           GH_TOKEN: ${{ github.token }}

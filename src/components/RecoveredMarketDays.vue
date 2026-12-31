@@ -4,7 +4,9 @@ defineProps({ history: Object });
 </script>
 
 <template>
-  <details v-if="history?.marketSessions?.length" class="recovered-market">
+  <section v-if="history?.gaps?.missing?.length" class="recovered-market panel">
+    <p>缺少 {{ history.gaps.missing.length }} 個交易日的原始排行。連續比較從 {{ history.gaps.consecutiveFrom }} 起算。</p>
+    <details v-if="history.marketSessions?.length">
     <summary>查看補回的 {{ history.marketSessions.length }} 日上市量價</summary>
     <p>依證交所月報補回加權指數與成交資料。這些日期缺少原始選股或題材排行，已排除於排行比較。</p>
     <div class="table-wrap">
@@ -20,11 +22,13 @@ defineProps({ history: Object });
         </tbody>
       </table>
     </div>
-  </details>
+    </details>
+  </section>
 </template>
 
 <style scoped>
-.recovered-market { min-width:0; margin:8px 0 12px; font-size:.85rem; }
+.recovered-market { width:100%; max-width:100%; min-width:0; margin:8px 0 12px; font-size:.85rem; }
+details { min-width:0; }
 summary { color:var(--ir-brand); font-weight:700; cursor:pointer; }
 p { color:var(--ir-soft); margin:6px 0; }
 td,th { text-align:right; white-space:nowrap; }
