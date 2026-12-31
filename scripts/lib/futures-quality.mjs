@@ -11,7 +11,9 @@ export function getFuturesInstitutionIssues(contract) {
   const issues = [];
 
   for (const identity of REQUIRED_FUTURES_IDENTITIES) {
-    const row = institutions.find((item) => item?.['身份別'] === identity);
+    const rows = institutions.filter((item) => item?.['身份別'] === identity);
+    const row = rows[0];
+    if (rows.length > 1) issues.push(`${identity}資料重複`);
     if (!row) {
       issues.push(`缺少${identity}`);
       continue;
@@ -20,6 +22,16 @@ export function getFuturesInstitutionIssues(contract) {
     for (const field of REQUIRED_FUTURES_NUMERIC_FIELDS) {
       if (!Number.isFinite(row?.[field])) {
         issues.push(`${identity}.${field}不是有效數字`);
+      }
+    }
+    // Older summaries stored only net positions. Validate both legs whenever supplied.
+    for (const kind of ['交易', '未平倉']) {
+      const long = row[kind + '多方口數'];
+      const short = row[kind + '空方口數'];
+      if (long === undefined && short === undefined) continue;
+      if (!Number.isSafeInteger(long) || !Number.isSafeInteger(short) || long < 0 || short < 0 ||
+          long - short !== row[kind + '淨口數']) {
+        issues.push(`${identity}.${kind}多空口數不完整或與淨額不符`);
       }
     }
   }

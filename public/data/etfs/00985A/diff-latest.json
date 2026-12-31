@@ -1,505 +1,543 @@
 {
   "code": "00985A",
   "name": "主動野村台灣50",
-  "fromDisclosureDate": "2026-05-19",
-  "toDisclosureDate": "2026-06-12",
+  "fromDisclosureDate": "2026-12-07",
+  "toDisclosureDate": "2026-12-30",
   "comparisonReady": true,
   "added": [
     {
-      "code": "2376",
-      "name": "技嘉",
-      "currentShares": 657000,
-      "currentWeight": 2.11,
-      "sharesDelta": 657000,
-      "weightDelta": 2.11
+      "code": "1802",
+      "name": "台玻",
+      "currentShares": 8854000,
+      "currentWeight": 1.86,
+      "sharesDelta": 8854000,
+      "weightDelta": 1.86
     },
     {
-      "code": "3036",
-      "name": "文曄",
-      "currentShares": 868000,
-      "currentWeight": 1.86,
-      "sharesDelta": 868000,
-      "weightDelta": 1.86
+      "code": "2313",
+      "name": "華通",
+      "currentShares": 2234000,
+      "currentWeight": 1.68,
+      "sharesDelta": 2234000,
+      "weightDelta": 1.68
+    },
+    {
+      "code": "2353",
+      "name": "宏碁",
+      "currentShares": 11656000,
+      "currentWeight": 1.44,
+      "sharesDelta": 11656000,
+      "weightDelta": 1.44
+    },
+    {
+      "code": "4938",
+      "name": "和碩",
+      "currentShares": 3347000,
+      "currentWeight": 1.28,
+      "sharesDelta": 3347000,
+      "weightDelta": 1.28
+    },
+    {
+      "code": "3702",
+      "name": "大聯大",
+      "currentShares": 2153000,
+      "currentWeight": 0.77,
+      "sharesDelta": 2153000,
+      "weightDelta": 0.77
     }
   ],
   "removed": [
     {
-      "code": "4749",
-      "name": "新應材",
-      "previousShares": 57000,
-      "previousWeight": 0.53,
-      "sharesDelta": -57000,
-      "weightDelta": -0.53
+      "code": "6446",
+      "name": "藥華藥",
+      "previousShares": 206000,
+      "previousWeight": 1.02,
+      "sharesDelta": -206000,
+      "weightDelta": -1.02
     },
     {
-      "code": "3264",
-      "name": "欣銓",
-      "previousShares": 26000,
-      "previousWeight": 0.05,
-      "sharesDelta": -26000,
-      "weightDelta": -0.05
-    }
-  ],
-  "increased": [
-    {
-      "code": "2395",
-      "name": "研華",
-      "previousShares": 409000,
-      "currentShares": 752000,
-      "previousWeight": 1.79,
-      "currentWeight": 3.34,
-      "sharesDelta": 343000,
-      "weightDelta": 1.5499999999999998
+      "code": "1504",
+      "name": "東元",
+      "previousShares": 2177000,
+      "previousWeight": 0.5,
+      "sharesDelta": -2177000,
+      "weightDelta": -0.5
     },
     {
-      "code": "8046",
-      "name": "南電",
-      "previousShares": 134000,
-      "currentShares": 323000,
-      "previousWeight": 1.01,
-      "currentWeight": 2.48,
-      "sharesDelta": 189000,
-      "weightDelta": 1.47
-    },
-    {
-      "code": "3653",
-      "name": "健策",
-      "previousShares": 33000,
-      "currentShares": 60000,
-      "previousWeight": 0.96,
-      "currentWeight": 2.08,
-      "sharesDelta": 27000,
-      "weightDelta": 1.12
-    },
-    {
-      "code": "4958",
-      "name": "臻鼎-KY",
-      "previousShares": 53000,
-      "currentShares": 238000,
-      "previousWeight": 0.2,
-      "currentWeight": 1.23,
-      "sharesDelta": 185000,
-      "weightDelta": 1.03
-    },
-    {
-      "code": "2330",
-      "name": "台積電",
-      "previousShares": 1096000,
-      "currentShares": 1096000,
-      "previousWeight": 22.86,
-      "currentWeight": 23.77,
-      "sharesDelta": 0,
-      "weightDelta": 0.9100000000000001
-    },
-    {
-      "code": "3293",
-      "name": "鈊象",
-      "previousShares": 363000,
-      "currentShares": 479000,
-      "previousWeight": 2.5,
-      "currentWeight": 3.4,
-      "sharesDelta": 116000,
-      "weightDelta": 0.8999999999999999
-    },
-    {
-      "code": "6223",
-      "name": "旺矽",
-      "previousShares": 30000,
-      "currentShares": 40000,
-      "previousWeight": 1.63,
-      "currentWeight": 2.44,
-      "sharesDelta": 10000,
-      "weightDelta": 0.81
-    },
-    {
-      "code": "2454",
-      "name": "聯發科",
-      "previousShares": 47000,
-      "currentShares": 55000,
-      "previousWeight": 1.4,
-      "currentWeight": 2.16,
-      "sharesDelta": 8000,
-      "weightDelta": 0.7600000000000002
-    },
-    {
-      "code": "2059",
-      "name": "川湖",
-      "previousShares": 33000,
-      "currentShares": 33000,
-      "previousWeight": 1.39,
-      "currentWeight": 2.14,
-      "sharesDelta": 0,
-      "weightDelta": 0.7500000000000002
-    },
-    {
-      "code": "3661",
-      "name": "世芯-KY",
-      "previousShares": 39000,
-      "currentShares": 60000,
-      "previousWeight": 1.63,
-      "currentWeight": 2.31,
-      "sharesDelta": 21000,
-      "weightDelta": 0.6800000000000002
-    },
-    {
-      "code": "7769",
-      "name": "鴻勁",
-      "previousShares": 22000,
-      "currentShares": 29000,
-      "previousWeight": 1.37,
-      "currentWeight": 1.96,
-      "sharesDelta": 7000,
-      "weightDelta": 0.5899999999999999
-    },
-    {
-      "code": "3017",
-      "name": "奇鋐",
-      "previousShares": 65000,
-      "currentShares": 83000,
-      "previousWeight": 1.47,
-      "currentWeight": 1.87,
-      "sharesDelta": 18000,
-      "weightDelta": 0.40000000000000013
-    },
-    {
-      "code": "6442",
-      "name": "光聖",
-      "previousShares": 64000,
-      "currentShares": 81000,
-      "previousWeight": 1.05,
-      "currentWeight": 1.41,
-      "sharesDelta": 17000,
-      "weightDelta": 0.3599999999999999
-    },
-    {
-      "code": "2308",
-      "name": "台達電",
-      "previousShares": 119000,
-      "currentShares": 119000,
-      "previousWeight": 2.16,
-      "currentWeight": 2.47,
-      "sharesDelta": 0,
-      "weightDelta": 0.31000000000000005
-    },
-    {
-      "code": "2360",
-      "name": "致茂",
-      "previousShares": 100000,
-      "currentShares": 100000,
-      "previousWeight": 1.94,
-      "currentWeight": 2.15,
-      "sharesDelta": 0,
-      "weightDelta": 0.20999999999999996
-    },
-    {
-      "code": "8996",
-      "name": "高力",
-      "previousShares": 96000,
-      "currentShares": 98000,
-      "previousWeight": 0.94,
-      "currentWeight": 1.05,
-      "sharesDelta": 2000,
-      "weightDelta": 0.1100000000000001
-    },
-    {
-      "code": "2383",
-      "name": "台光電",
-      "previousShares": 37000,
-      "currentShares": 37000,
-      "previousWeight": 1.59,
-      "currentWeight": 1.68,
-      "sharesDelta": 0,
-      "weightDelta": 0.08999999999999986
-    },
-    {
-      "code": "2368",
-      "name": "金像電",
-      "previousShares": 165000,
-      "currentShares": 165000,
-      "previousWeight": 2.01,
-      "currentWeight": 2.04,
-      "sharesDelta": 0,
-      "weightDelta": 0.03000000000000025
-    },
-    {
-      "code": "6805",
-      "name": "富世達",
-      "previousShares": 77000,
-      "currentShares": 77000,
-      "previousWeight": 1.29,
-      "currentWeight": 1.32,
-      "sharesDelta": 0,
-      "weightDelta": 0.030000000000000027
-    },
-    {
-      "code": "2382",
-      "name": "廣達",
-      "previousShares": 14000,
-      "currentShares": 14000,
-      "previousWeight": 0.04,
-      "currentWeight": 0.05,
-      "sharesDelta": 0,
-      "weightDelta": 0.010000000000000002
-    }
-  ],
-  "decreased": [
-    {
-      "code": "2881",
-      "name": "富邦金",
-      "previousShares": 4243000,
-      "currentShares": 1027000,
-      "previousWeight": 3.9,
-      "currentWeight": 1.18,
-      "sharesDelta": -3216000,
-      "weightDelta": -2.7199999999999998
-    },
-    {
-      "code": "2891",
-      "name": "中信金",
-      "previousShares": 5402000,
-      "currentShares": 1217000,
-      "previousWeight": 2.83,
-      "currentWeight": 0.77,
-      "sharesDelta": -4185000,
-      "weightDelta": -2.06
-    },
-    {
-      "code": "4904",
-      "name": "遠傳",
-      "previousShares": 2854000,
-      "currentShares": 713000,
-      "previousWeight": 2.65,
-      "currentWeight": 0.73,
-      "sharesDelta": -2141000,
-      "weightDelta": -1.92
-    },
-    {
-      "code": "6789",
-      "name": "采鈺",
-      "previousShares": 378000,
-      "currentShares": 128000,
-      "previousWeight": 1.86,
-      "currentWeight": 0.58,
-      "sharesDelta": -250000,
-      "weightDelta": -1.2800000000000002
+      "code": "2027",
+      "name": "大成鋼",
+      "previousShares": 2615000,
+      "previousWeight": 0.48,
+      "sharesDelta": -2615000,
+      "weightDelta": -0.48
     },
     {
       "code": "1216",
       "name": "統一",
-      "previousShares": 5227000,
-      "currentShares": 3569000,
-      "previousWeight": 3.7,
-      "currentWeight": 2.56,
-      "sharesDelta": -1658000,
-      "weightDelta": -1.1400000000000001
+      "previousShares": 1419000,
+      "previousWeight": 0.43,
+      "sharesDelta": -1419000,
+      "weightDelta": -0.43
     },
     {
-      "code": "2412",
-      "name": "中華電",
-      "previousShares": 2638000,
-      "currentShares": 1778000,
-      "previousWeight": 3.56,
-      "currentWeight": 2.42,
-      "sharesDelta": -860000,
-      "weightDelta": -1.1400000000000001
+      "code": "1301",
+      "name": "台塑",
+      "previousShares": 403000,
+      "previousWeight": 0.1,
+      "sharesDelta": -403000,
+      "weightDelta": -0.1
+    }
+  ],
+  "increased": [
+    {
+      "code": "3189",
+      "name": "景碩",
+      "previousShares": 724000,
+      "currentShares": 2368000,
+      "previousWeight": 1.51,
+      "currentWeight": 3.79,
+      "sharesDelta": 1644000,
+      "weightDelta": 2.2800000000000002
     },
     {
-      "code": "2049",
-      "name": "上銀",
-      "previousShares": 819000,
-      "currentShares": 623000,
-      "previousWeight": 2.91,
-      "currentWeight": 1.89,
-      "sharesDelta": -196000,
-      "weightDelta": -1.0200000000000002
+      "code": "1402",
+      "name": "遠東新",
+      "previousShares": 168000,
+      "currentShares": 20602000,
+      "previousWeight": 0.02,
+      "currentWeight": 2.18,
+      "sharesDelta": 20434000,
+      "weightDelta": 2.16
     },
     {
-      "code": "6781",
-      "name": "AES-KY",
-      "previousShares": 127000,
-      "currentShares": 38000,
-      "previousWeight": 1.35,
-      "currentWeight": 0.41,
-      "sharesDelta": -89000,
-      "weightDelta": -0.9400000000000002
+      "code": "6285",
+      "name": "啟碁",
+      "previousShares": 1253000,
+      "currentShares": 2587000,
+      "previousWeight": 0.99,
+      "currentWeight": 2.84,
+      "sharesDelta": 1334000,
+      "weightDelta": 1.8499999999999999
     },
     {
-      "code": "8299",
-      "name": "群聯",
-      "previousShares": 80000,
-      "currentShares": 45000,
-      "previousWeight": 1.87,
-      "currentWeight": 0.98,
-      "sharesDelta": -35000,
-      "weightDelta": -0.8900000000000001
+      "code": "6531",
+      "name": "愛普*",
+      "previousShares": 1212000,
+      "currentShares": 2427000,
+      "previousWeight": 2.45,
+      "currentWeight": 4.2,
+      "sharesDelta": 1215000,
+      "weightDelta": 1.75
     },
     {
-      "code": "2344",
-      "name": "華邦電",
-      "previousShares": 1336000,
-      "currentShares": 491000,
-      "previousWeight": 1.48,
-      "currentWeight": 0.79,
-      "sharesDelta": -845000,
-      "weightDelta": -0.69
-    },
-    {
-      "code": "6415",
-      "name": "矽力*-KY",
-      "previousShares": 256000,
-      "currentShares": 144000,
-      "previousWeight": 1.17,
-      "currentWeight": 0.66,
-      "sharesDelta": -112000,
-      "weightDelta": -0.5099999999999999
-    },
-    {
-      "code": "1477",
-      "name": "聚陽",
-      "previousShares": 1218000,
-      "currentShares": 927000,
-      "previousWeight": 2.42,
-      "currentWeight": 1.95,
-      "sharesDelta": -291000,
-      "weightDelta": -0.47
-    },
-    {
-      "code": "3529",
-      "name": "力旺",
-      "previousShares": 37000,
-      "currentShares": 25000,
-      "previousWeight": 1.16,
-      "currentWeight": 0.73,
-      "sharesDelta": -12000,
-      "weightDelta": -0.42999999999999994
-    },
-    {
-      "code": "3711",
-      "name": "日月光投控",
-      "previousShares": 398000,
-      "currentShares": 263000,
-      "previousWeight": 1.78,
-      "currentWeight": 1.46,
-      "sharesDelta": -135000,
-      "weightDelta": -0.32000000000000006
+      "code": "8046",
+      "name": "南電",
+      "previousShares": 558000,
+      "currentShares": 1582000,
+      "previousWeight": 1.51,
+      "currentWeight": 3.14,
+      "sharesDelta": 1024000,
+      "weightDelta": 1.6300000000000001
     },
     {
       "code": "3665",
       "name": "貿聯-KY",
-      "previousShares": 41000,
-      "currentShares": 25000,
-      "previousWeight": 0.77,
-      "currentWeight": 0.54,
-      "sharesDelta": -16000,
-      "weightDelta": -0.22999999999999998
+      "previousShares": 267000,
+      "currentShares": 520000,
+      "previousWeight": 1.61,
+      "currentWeight": 2.53,
+      "sharesDelta": 253000,
+      "weightDelta": 0.9199999999999997
     },
     {
-      "code": "3105",
-      "name": "穩懋",
-      "previousShares": 346000,
-      "currentShares": 279000,
-      "previousWeight": 1.49,
-      "currentWeight": 1.32,
-      "sharesDelta": -67000,
-      "weightDelta": -0.16999999999999993
+      "code": "8996",
+      "name": "高力",
+      "previousShares": 160000,
+      "currentShares": 264000,
+      "previousWeight": 0.76,
+      "currentWeight": 1.35,
+      "sharesDelta": 104000,
+      "weightDelta": 0.5900000000000001
     },
     {
-      "code": "3533",
-      "name": "嘉澤",
-      "previousShares": 19000,
-      "currentShares": 13000,
-      "previousWeight": 0.42,
-      "currentWeight": 0.27,
-      "sharesDelta": -6000,
-      "weightDelta": -0.14999999999999997
+      "code": "3491",
+      "name": "昇達科",
+      "previousShares": 1000,
+      "currentShares": 93000,
+      "previousWeight": 0.01,
+      "currentWeight": 0.56,
+      "sharesDelta": 92000,
+      "weightDelta": 0.55
     },
     {
-      "code": "6488",
-      "name": "環球晶",
-      "previousShares": 190000,
-      "currentShares": 129000,
-      "previousWeight": 1.2,
-      "currentWeight": 1.05,
-      "sharesDelta": -61000,
-      "weightDelta": -0.1499999999999999
+      "code": "3017",
+      "name": "奇鋐",
+      "previousShares": 165000,
+      "currentShares": 226000,
+      "previousWeight": 1.7,
+      "currentWeight": 2.23,
+      "sharesDelta": 61000,
+      "weightDelta": 0.53
     },
     {
-      "code": "8210",
-      "name": "勤誠",
-      "previousShares": 32000,
-      "currentShares": 20000,
-      "previousWeight": 0.4,
-      "currentWeight": 0.28,
-      "sharesDelta": -12000,
-      "weightDelta": -0.12
+      "code": "3653",
+      "name": "健策",
+      "previousShares": 124000,
+      "currentShares": 124000,
+      "previousWeight": 2.28,
+      "currentWeight": 2.79,
+      "sharesDelta": 0,
+      "weightDelta": 0.5100000000000002
+    },
+    {
+      "code": "7750",
+      "name": "新代",
+      "previousShares": 199000,
+      "currentShares": 231000,
+      "previousWeight": 0.95,
+      "currentWeight": 1.45,
+      "sharesDelta": 32000,
+      "weightDelta": 0.5
+    },
+    {
+      "code": "2376",
+      "name": "技嘉",
+      "previousShares": 2039000,
+      "currentShares": 2218000,
+      "previousWeight": 1.96,
+      "currentWeight": 2.32,
+      "sharesDelta": 179000,
+      "weightDelta": 0.3599999999999999
+    },
+    {
+      "code": "2059",
+      "name": "川湖",
+      "previousShares": 103000,
+      "currentShares": 121000,
+      "previousWeight": 2.71,
+      "currentWeight": 3.06,
+      "sharesDelta": 18000,
+      "weightDelta": 0.3500000000000001
+    },
+    {
+      "code": "3661",
+      "name": "世芯-KY",
+      "previousShares": 44000,
+      "currentShares": 67000,
+      "previousWeight": 0.72,
+      "currentWeight": 1.06,
+      "sharesDelta": 23000,
+      "weightDelta": 0.3400000000000001
+    },
+    {
+      "code": "3008",
+      "name": "大立光",
+      "previousShares": 105000,
+      "currentShares": 110000,
+      "previousWeight": 1.73,
+      "currentWeight": 1.87,
+      "sharesDelta": 5000,
+      "weightDelta": 0.14000000000000012
+    },
+    {
+      "code": "2344",
+      "name": "華邦電",
+      "previousShares": 2709000,
+      "currentShares": 3410000,
+      "previousWeight": 1.26,
+      "currentWeight": 1.4,
+      "sharesDelta": 701000,
+      "weightDelta": 0.1399999999999999
+    },
+    {
+      "code": "2327",
+      "name": "國巨*",
+      "previousShares": 1834000,
+      "currentShares": 1842000,
+      "previousWeight": 2.65,
+      "currentWeight": 2.52,
+      "sharesDelta": 8000,
+      "weightDelta": -0.1299999999999999
     },
     {
       "code": "2317",
       "name": "鴻海",
-      "previousShares": 117000,
-      "currentShares": 78000,
-      "previousWeight": 0.27,
-      "currentWeight": 0.19,
-      "sharesDelta": -39000,
-      "weightDelta": -0.08000000000000002
+      "previousShares": 2047000,
+      "currentShares": 2047000,
+      "previousWeight": 1.76,
+      "currentWeight": 1.87,
+      "sharesDelta": 0,
+      "weightDelta": 0.1100000000000001
+    },
+    {
+      "code": "3037",
+      "name": "欣興",
+      "previousShares": 1180000,
+      "currentShares": 1285000,
+      "previousWeight": 3.36,
+      "currentWeight": 3.28,
+      "sharesDelta": 105000,
+      "weightDelta": -0.08000000000000007
+    },
+    {
+      "code": "2454",
+      "name": "聯發科",
+      "previousShares": 132000,
+      "currentShares": 132000,
+      "previousWeight": 1.97,
+      "currentWeight": 1.99,
+      "sharesDelta": 0,
+      "weightDelta": 0.020000000000000018
+    },
+    {
+      "code": "2308",
+      "name": "台達電",
+      "previousShares": 348000,
+      "currentShares": 348000,
+      "previousWeight": 1.51,
+      "currentWeight": 1.53,
+      "sharesDelta": 0,
+      "weightDelta": 0.020000000000000018
+    },
+    {
+      "code": "2377",
+      "name": "微星",
+      "previousShares": 186000,
+      "currentShares": 186000,
+      "previousWeight": 0.09,
+      "currentWeight": 0.1,
+      "sharesDelta": 0,
+      "weightDelta": 0.010000000000000009
+    },
+    {
+      "code": "2412",
+      "name": "中華電",
+      "previousShares": 253000,
+      "currentShares": 253000,
+      "previousWeight": 0.17,
+      "currentWeight": 0.18,
+      "sharesDelta": 0,
+      "weightDelta": 0.009999999999999981
+    }
+  ],
+  "decreased": [
+    {
+      "code": "2330",
+      "name": "台積電",
+      "previousShares": 1432000,
+      "currentShares": 1193000,
+      "previousWeight": 12.28,
+      "currentWeight": 10.49,
+      "sharesDelta": -239000,
+      "weightDelta": -1.7899999999999991
+    },
+    {
+      "code": "6442",
+      "name": "光聖",
+      "previousShares": 749000,
+      "currentShares": 375000,
+      "previousWeight": 3.02,
+      "currentWeight": 1.51,
+      "sharesDelta": -374000,
+      "weightDelta": -1.51
+    },
+    {
+      "code": "2603",
+      "name": "長榮",
+      "previousShares": 1321000,
+      "currentShares": 92000,
+      "previousWeight": 1.38,
+      "currentWeight": 0.1,
+      "sharesDelta": -1229000,
+      "weightDelta": -1.2799999999999998
+    },
+    {
+      "code": "2610",
+      "name": "華航",
+      "previousShares": 15462000,
+      "currentShares": 508000,
+      "previousWeight": 1.31,
+      "currentWeight": 0.04,
+      "sharesDelta": -14954000,
+      "weightDelta": -1.27
+    },
+    {
+      "code": "2609",
+      "name": "陽明",
+      "previousShares": 5889000,
+      "currentShares": 403000,
+      "previousWeight": 1.34,
+      "currentWeight": 0.1,
+      "sharesDelta": -5486000,
+      "weightDelta": -1.24
+    },
+    {
+      "code": "3036",
+      "name": "文曄",
+      "previousShares": 4791000,
+      "currentShares": 2661000,
+      "previousWeight": 3.12,
+      "currentWeight": 2.23,
+      "sharesDelta": -2130000,
+      "weightDelta": -0.8900000000000001
+    },
+    {
+      "code": "1101",
+      "name": "台泥",
+      "previousShares": 8879000,
+      "currentShares": 759000,
+      "previousWeight": 0.87,
+      "currentWeight": 0.07,
+      "sharesDelta": -8120000,
+      "weightDelta": -0.8
+    },
+    {
+      "code": "2303",
+      "name": "聯電",
+      "previousShares": 10318000,
+      "currentShares": 8583000,
+      "previousWeight": 3.6,
+      "currentWeight": 2.92,
+      "sharesDelta": -1735000,
+      "weightDelta": -0.6800000000000002
+    },
+    {
+      "code": "3711",
+      "name": "日月光投控",
+      "previousShares": 1659000,
+      "currentShares": 1444000,
+      "previousWeight": 3.6,
+      "currentWeight": 3,
+      "sharesDelta": -215000,
+      "weightDelta": -0.6000000000000001
+    },
+    {
+      "code": "2383",
+      "name": "台光電",
+      "previousShares": 236000,
+      "currentShares": 236000,
+      "previousWeight": 3.81,
+      "currentWeight": 3.26,
+      "sharesDelta": 0,
+      "weightDelta": -0.5500000000000003
+    },
+    {
+      "code": "1605",
+      "name": "華新",
+      "previousShares": 15455000,
+      "currentShares": 10864000,
+      "previousWeight": 1.76,
+      "currentWeight": 1.3,
+      "sharesDelta": -4591000,
+      "weightDelta": -0.45999999999999996
+    },
+    {
+      "code": "3105",
+      "name": "穩懋",
+      "previousShares": 479000,
+      "currentShares": 247000,
+      "previousWeight": 1.01,
+      "currentWeight": 0.57,
+      "sharesDelta": -232000,
+      "weightDelta": -0.44000000000000006
+    },
+    {
+      "code": "7769",
+      "name": "鴻勁",
+      "previousShares": 191000,
+      "currentShares": 191000,
+      "previousWeight": 2.33,
+      "currentWeight": 1.92,
+      "sharesDelta": 0,
+      "weightDelta": -0.41000000000000014
+    },
+    {
+      "code": "2368",
+      "name": "金像電",
+      "previousShares": 643000,
+      "currentShares": 643000,
+      "previousWeight": 2.02,
+      "currentWeight": 1.62,
+      "sharesDelta": 0,
+      "weightDelta": -0.3999999999999999
+    },
+    {
+      "code": "3231",
+      "name": "緯創",
+      "previousShares": 747000,
+      "currentShares": 177000,
+      "previousWeight": 0.47,
+      "currentWeight": 0.11,
+      "sharesDelta": -570000,
+      "weightDelta": -0.36
+    },
+    {
+      "code": "3081",
+      "name": "聯亞",
+      "previousShares": 417000,
+      "currentShares": 389000,
+      "previousWeight": 2.52,
+      "currentWeight": 2.2,
+      "sharesDelta": -28000,
+      "weightDelta": -0.31999999999999984
     },
     {
       "code": "2408",
       "name": "南亞科",
-      "previousShares": 221000,
-      "currentShares": 143000,
-      "previousWeight": 0.57,
-      "currentWeight": 0.5,
-      "sharesDelta": -78000,
-      "weightDelta": -0.06999999999999995
+      "previousShares": 726000,
+      "currentShares": 726000,
+      "previousWeight": 0.97,
+      "currentWeight": 0.83,
+      "sharesDelta": 0,
+      "weightDelta": -0.14
     },
     {
-      "code": "2474",
-      "name": "可成",
-      "previousShares": 139000,
-      "currentShares": 92000,
-      "previousWeight": 0.24,
-      "currentWeight": 0.18,
-      "sharesDelta": -47000,
-      "weightDelta": -0.06
+      "code": "6526",
+      "name": "達發",
+      "previousShares": 377000,
+      "currentShares": 280000,
+      "previousWeight": 1.1,
+      "currentWeight": 1.02,
+      "sharesDelta": -97000,
+      "weightDelta": -0.08000000000000007
     },
     {
       "code": "2345",
       "name": "智邦",
-      "previousShares": 66000,
-      "currentShares": 66000,
-      "previousWeight": 1.49,
-      "currentWeight": 1.45,
-      "sharesDelta": 0,
+      "previousShares": 441000,
+      "currentShares": 367000,
+      "previousWeight": 2.57,
+      "currentWeight": 2.53,
+      "sharesDelta": -74000,
       "weightDelta": -0.040000000000000036
     },
     {
       "code": "6669",
       "name": "緯穎",
-      "previousShares": 41000,
-      "currentShares": 41000,
-      "previousWeight": 1.9,
-      "currentWeight": 1.87,
-      "sharesDelta": 0,
-      "weightDelta": -0.029999999999999805
+      "previousShares": 474036,
+      "currentShares": 411036,
+      "previousWeight": 2.74,
+      "currentWeight": 2.74,
+      "sharesDelta": -63000,
+      "weightDelta": 0
     },
     {
-      "code": "6239",
-      "name": "力成",
-      "previousShares": 25000,
-      "currentShares": 16000,
-      "previousWeight": 0.05,
-      "currentWeight": 0.05,
-      "sharesDelta": -9000,
+      "code": "6488",
+      "name": "環球晶",
+      "previousShares": 1135000,
+      "currentShares": 1050000,
+      "previousWeight": 2.42,
+      "currentWeight": 2.42,
+      "sharesDelta": -85000,
       "weightDelta": 0
     }
   ],
   "summary": {
     "comparisonReady": true,
-    "addedCount": 2,
-    "removedCount": 2,
-    "increasedCount": 20,
-    "decreasedCount": 25,
-    "totalChangeCount": 49
+    "addedCount": 5,
+    "removedCount": 5,
+    "increasedCount": 23,
+    "decreasedCount": 21,
+    "totalChangeCount": 54
   }
 }

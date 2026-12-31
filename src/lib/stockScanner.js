@@ -1,4 +1,4 @@
-import { buildSummaryHealthScore, buildSummaryOverheatWarnings } from './stockHealth';
+import { buildSummaryHealthScore, buildSummaryOverheatWarnings, getMarginSurge } from './stockHealth';
 import { computeAvgTradeValue, computeDailyTradeValue, classifyLiquidity } from './liquidity';
 import { buildIndustryValuationIndex, computeIndustryValuation } from './industryValuation';
 import { scoreVolumeQuality } from './volumeQuality';
@@ -103,12 +103,9 @@ export function createScannerRow(stock = {}, nextDayCodeSet = new Set(), context
         }
       : aggregateSignalConfidence(stock.technicalSignals ?? [], signalConfidenceData);
 
-  const marginUsage = toNumber(stock.marginUsage) ?? toNumber(detail?.融資融券?.marginUsage);
-  const marginChange = toNumber(stock.marginChange) ?? toNumber(detail?.融資融券?.marginChange);
-  const marginSurge =
-    Boolean(stock.hasMarginSurge) ||
-    (marginUsage !== null && marginUsage >= 40) ||
-    (marginChange !== null && marginChange >= 800000);
+  const marginUsage = toNumber(stock.marginUsage ?? detail?.融資融券?.marginUsage ?? undefined);
+  const marginChange = toNumber(stock.marginChange ?? detail?.融資融券?.marginChange ?? undefined);
+  const marginSurge = getMarginSurge({ marginUsage, marginChange, hasMarginSurge: stock.hasMarginSurge });
 
   const industryRank = toNumber(stock.industryRank) ?? toNumber(detail?.同產業比較?.rank20Day);
   const peerCount = toNumber(stock.industryPeerCount) ?? toNumber(detail?.同產業比較?.peerCount);

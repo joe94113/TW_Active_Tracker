@@ -80,9 +80,9 @@ function buildBaseEntry(detail, stockMeta = {}) {
     changePercent: toNumber(latestSummary?.changePercent ?? stockMeta?.changePercent),
     return20: toNumber(latestSummary?.return20 ?? stockMeta?.return20),
     volume: toNumber(latestSummary?.volume ?? stockMeta?.volume),
-    foreign5Day: toNumber(stockMeta?.foreign5Day),
-    investmentTrust5Day: toNumber(stockMeta?.investmentTrust5Day),
-    total5Day: toNumber(stockMeta?.total5Day),
+    foreign5Day: toNumber(stockMeta?.foreign5Day ?? undefined),
+    investmentTrust5Day: toNumber(stockMeta?.investmentTrust5Day ?? undefined),
+    total5Day: toNumber(stockMeta?.total5Day ?? undefined),
     topSignalTitle: stockMeta?.topSignalTitle ?? null,
     topSignalTone: stockMeta?.topSignalTone ?? 'normal',
   };

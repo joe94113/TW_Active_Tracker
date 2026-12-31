@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { buildSelectionRadar } from './selection-radar.mjs';
+import { hasCompleteFuturesInstitutionData } from './futures-quality.mjs';
 import { formatNumber, formatPercent, formatTaipeiDate } from './close-digest.mjs';
 
 export { formatTaipeiDate } from './close-digest.mjs';
@@ -92,18 +93,20 @@ function pickFuturesCards(dashboard) {
       const latestIndicators = technicalData?.最新指標 ?? {};
       const foreign = pickIdentityRow(contract, '外資');
       const dealer = pickIdentityRow(contract, '自營商');
+      const complete = hasCompleteFuturesInstitutionData(contract);
 
       return {
         code: contract?.商品代碼 ?? technicalData?.code ?? null,
         name: contract?.契約名稱 ?? technicalData?.name ?? null,
-        latestDate: technicalData?.priceDate ?? dashboard?.期貨籌碼?.資料日期 ?? null,
+        latestDate: technicalData?.priceDate ?? history.at(-1)?.date ?? null,
+        institutionalDate: dashboard?.期貨籌碼?.資料日期 ?? null,
         latestClose: latestSummary.close ?? history.at(-1)?.close ?? null,
         changePercent: latestSummary.changePercent ?? history.at(-1)?.changePercent ?? null,
         return20: latestSummary.return20 ?? null,
         rsi: latestIndicators.rsi14 ?? latestIndicators.rsi ?? null,
         macdHist: latestIndicators.macdHist ?? null,
-        direction: contract?.方向 ?? '區間整理',
-        highlight: contract?.觀察建議?.at(-1) ?? '留意法人未平倉是否開始同方向加碼。',
+        direction: complete ? contract?.方向 ?? '待判讀' : '法人待補',
+        highlight: complete ? contract?.觀察建議?.at(-1) : '法人資料尚未完整，暫不判讀方向。',
         foreignNetOi: foreign?.未平倉淨口數 ?? null,
         dealerNetOi: dealer?.未平倉淨口數 ?? null,
       };
@@ -168,7 +171,7 @@ function buildFuturesDiscordField(item) {
   return [
     `收 ${formatNumber(item.latestClose, 0)}｜單日 ${formatPercent(item.changePercent)}｜20 日 ${formatPercent(item.return20)}`,
     `RSI ${formatNumber(item.rsi, 1)}｜MACD 柱 ${formatNumber(item.macdHist, 1)}｜日線 ${item.latestDate ?? '-'}`,
-    `外資 OI ${formatNumber(item.foreignNetOi, 0)}｜自營 OI ${formatNumber(item.dealerNetOi, 0)}`,
+    `法人 ${item.institutionalDate ?? '-'}｜外資 OI ${formatNumber(item.foreignNetOi, 0)}｜自營 OI ${formatNumber(item.dealerNetOi, 0)}`,
     item.highlight ?? '留意法人未平倉是否開始同方向加碼。',
   ].join('\n');
 }

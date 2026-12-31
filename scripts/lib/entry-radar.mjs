@@ -57,7 +57,7 @@ function formatPercent(value, digits = 2) {
 }
 
 function formatLots(value, digits = 0) {
-  const number = toNumber(value);
+  const number = toNumber(value ?? undefined);
 
   if (number === null) {
     return '—';
@@ -183,11 +183,11 @@ function createDetailMap(stockDetailList = [], stockMetaMap = new Map()) {
             topSignalTitle: stockMeta?.topSignalTitle ?? dominantSignal?.title ?? null,
             topSignalTone: stockMeta?.topSignalTone ?? dominantSignal?.tone ?? 'normal',
             activeEtfCount: toNumber(stockMeta?.activeEtfCount) ?? 0,
-            foreign5Day: toNumber(stockMeta?.foreign5Day),
-            investmentTrust5Day: toNumber(stockMeta?.investmentTrust5Day),
-            total5Day: toNumber(stockMeta?.total5Day),
+            foreign5Day: toNumber(stockMeta?.foreign5Day ?? undefined),
+            investmentTrust5Day: toNumber(stockMeta?.investmentTrust5Day ?? undefined),
+            total5Day: toNumber(stockMeta?.total5Day ?? undefined),
             foreignTargetPrice: toNumber(stockMeta?.foreignTargetPrice),
-            premiumToTarget: toNumber(stockMeta?.premiumToTarget),
+            premiumToTarget: toNumber(stockMeta?.foreignTargetPricePremium ?? stockMeta?.premiumToTarget),
             topSelectionSignalTitle: stockMeta?.topSelectionSignalTitle ?? null,
             isUnderDisposition: Boolean(stockMeta?.isUnderDisposition),
             hasAttentionWarning: Boolean(stockMeta?.hasAttentionWarning),
@@ -217,9 +217,9 @@ function getMergedStock(code, stockMetaMap, detailMap) {
     topSignalTitle: detail.topSignalTitle ?? meta.topSignalTitle ?? null,
     topSignalTone: detail.topSignalTone ?? meta.topSignalTone ?? 'normal',
     activeEtfCount: toNumber(detail.activeEtfCount ?? meta.activeEtfCount) ?? 0,
-    foreign5Day: toNumber(detail.foreign5Day ?? meta.foreign5Day),
-    investmentTrust5Day: toNumber(detail.investmentTrust5Day ?? meta.investmentTrust5Day),
-    total5Day: toNumber(detail.total5Day ?? meta.total5Day),
+    foreign5Day: toNumber(detail.foreign5Day ?? meta.foreign5Day ?? undefined),
+    investmentTrust5Day: toNumber(detail.investmentTrust5Day ?? meta.investmentTrust5Day ?? undefined),
+    total5Day: toNumber(detail.total5Day ?? meta.total5Day ?? undefined),
     foreignTargetPrice: toNumber(detail.foreignTargetPrice ?? meta.foreignTargetPrice),
     premiumToTarget: toNumber(detail.premiumToTarget ?? meta.premiumToTarget),
     isUnderDisposition: Boolean(detail.isUnderDisposition ?? meta.isUnderDisposition),
@@ -248,8 +248,8 @@ function createEntryItem(base = {}, options = {}) {
     close,
     changePercent: toNumber(options.changePercent ?? base.changePercent),
     return20: toNumber(options.return20 ?? base.return20),
-    foreign5Day: toNumber(options.foreign5Day ?? base.foreign5Day),
-    investmentTrust5Day: toNumber(options.investmentTrust5Day ?? base.investmentTrust5Day),
+    foreign5Day: toNumber(options.foreign5Day ?? base.foreign5Day ?? undefined),
+    investmentTrust5Day: toNumber(options.investmentTrust5Day ?? base.investmentTrust5Day ?? undefined),
     activeEtfCount: toNumber(options.activeEtfCount ?? base.activeEtfCount) ?? 0,
     topSignalTitle: options.topSignalTitle ?? base.topSignalTitle ?? null,
     topSignalTone: options.topSignalTone ?? base.topSignalTone ?? 'normal',

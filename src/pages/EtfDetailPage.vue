@@ -57,7 +57,7 @@ const etfSeo = computed(() => {
 
   return {
     title: `${etfName} ${etfCode.value} 持股異動與技術面`,
-    description: `${providerLabel} ${etfName}（${etfCode.value}）研究頁，整理最新成分股、前一日異動、技術面與持股分散。${disclosureDate ? ` 最新揭露日 ${formatDate(disclosureDate)}。` : ''} ${diffText}`,
+    description: `${providerLabel} ${etfName}（${etfCode.value}）研究頁，整理最新成分股、兩次揭露間的異動、技術面與持股分散。${disclosureDate ? ` 最新揭露日 ${formatDate(disclosureDate)}。` : ''} ${diffText}`,
     routePath: `/etfs/${etfCode.value}`,
     keywords: [etfCode.value, etfName, '主動式ETF', 'ETF持股異動', 'ETF成分股', providerLabel],
     jsonLd: [
@@ -170,9 +170,9 @@ function openStockDetail(code) {
     <div class="page-hero compact">
       <div>
         <p class="page-kicker">ETF 明細</p>
-        <h1 class="page-title">{{ overviewItem?.name ?? etfCode }}</h1>
+        <h1 class="page-title">{{ etfCode }} {{ overviewItem?.name }}</h1>
         <p class="page-text">
-          這裡把官方成分股、前一日異動和技術面放在同一頁，方便直接追 ETF 今天在押哪些方向。
+          持股異動依兩次收錄的揭露日期比較。若中間有缺日，增減數字涵蓋整段期間。
         </p>
         <div class="hero-feature-row">
           <span v-for="item in heroPills" :key="item" class="hero-feature-pill">{{ item }}</span>
@@ -316,7 +316,7 @@ function openStockDetail(code) {
       <section class="panel">
         <div class="panel-header">
           <div>
-            <h2 class="panel-title">與前一日相比</h2>
+            <h2 class="panel-title">與上次收錄的持股相比</h2>
             <p class="panel-subtitle">
               {{ formatDate(diffData?.fromDisclosureDate) }} 到 {{ formatDate(diffData?.toDisclosureDate) }}
             </p>
@@ -349,7 +349,7 @@ function openStockDetail(code) {
                     <tr>
                       <th>代號</th>
                       <th>名稱</th>
-                      <th>前一日</th>
+                      <th>前次</th>
                       <th>最新</th>
                       <th>權重差</th>
                     </tr>
@@ -396,7 +396,7 @@ function openStockDetail(code) {
         </div>
         <div v-else class="empty-state compact">
           <strong>異動資料整理中</strong>
-          <p>目前尚未提供可比較的前一日成分異動，先參考這檔 ETF 的行情與技術面。</p>
+          <p>目前尚未提供可比較的成分股異動，先參考這檔 ETF 的行情與技術面。</p>
         </div>
       </section>
     </template>

@@ -8,12 +8,18 @@ import { fetchJson } from '../lib/api';
 import { formatDate, formatLots, formatNumber, formatPercent } from '../lib/formatters';
 import { createStockRoute } from '../lib/stockRouting';
 
-const { manifest, isLoading, errorMessage, loadGlobalData } = useGlobalData();
+const { manifest, dashboard, isLoading, errorMessage, loadGlobalData } = useGlobalData();
 
 const brokerRadar = ref(null);
 const isRadarLoading = ref(false);
 const radarError = ref('');
 const selectedBranchCode = ref('all');
+const historicalOnly = computed(() => {
+  const date = brokerRadar.value?.marketDate;
+  const lastClose = dashboard.value?.市場總覽?.盤後資料日期;
+  return !date || (lastClose ? date < lastClose : brokerRadar.value?.stale) ||
+    brokerRadar.value?.coverage?.qualityGate?.shouldReplaceExisting === false;
+});
 
 const hasData = computed(
   () =>
@@ -241,9 +247,14 @@ function getCoverageText(item) {
       <section class="panel compact-page-heading broker-radar-heading">
         <div>
           <h1>勝率分點</h1>
-          <p>資料日 {{ formatDate(brokerRadar.marketDate) }}，先看推薦股票，再挑想追蹤的分點。</p>
+          <p v-if="historicalOnly" role="status">分點資料尚未更新完整。以下僅供回顧 {{ formatDate(brokerRadar.marketDate) }} 的交易，當日股價與買賣超可能已經改變。</p>
+          <p v-else>資料日 {{ formatDate(brokerRadar.marketDate) }}，先看推薦股票，再挑想追蹤的分點。</p>
         </div>
-        <div class="compact-page-summary">
+        <div v-if="historicalOnly" class="compact-page-summary">
+          <strong>歷史資料</strong>
+          <span>暫停顯示最新推薦</span>
+        </div>
+        <div v-else class="compact-page-summary">
           <strong>{{ formatNumber(activeRecommendedStocks.length) }} 檔推薦</strong>
           <span>分點偏多、趨勢與法人條件較完整。</span>
         </div>
@@ -285,8 +296,9 @@ function getCoverageText(item) {
           <article class="panel">
             <div class="panel-header">
               <div>
-                <h2 class="panel-title">推薦可觀察</h2>
-                <p class="panel-subtitle">先看分點偏多、技術面不差、法人也有跟上的名單，這些比較接近你隔日真的會拿來追蹤的股票。</p>
+                <h2 class="panel-title">{{ historicalOnly ? '歷史觀察名單' : '推薦可觀察' }}</h2>
+                <p v-if="historicalOnly" class="panel-subtitle">資料日 {{ formatDate(brokerRadar.marketDate) }}。點選個股可查詢更新的行情。</p>
+                <p v-else class="panel-subtitle">先看分點偏多、技術面不差、法人也有跟上的名單，這些比較接近你隔日真的會拿來追蹤的股票。</p>
               </div>
               <span class="meta-chip">{{ formatNumber(activeRecommendedStocks.length) }} 檔</span>
             </div>

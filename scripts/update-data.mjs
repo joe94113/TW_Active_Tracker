@@ -1,9 +1,12 @@
 ﻿import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { rename, unlink } from 'node:fs/promises';
 import { readdir } from 'node:fs/promises';
 import vm from 'node:vm';
 import * as XLSX from 'xlsx';
+import { fetchFhWorkbook, isFhWorkbook } from './lib/fh-etf.mjs';
+import { fetchCapitalPortfolio, isCapitalPortfolio } from './lib/capital-etf.mjs';
 import {
   buildIndicatorRows,
   buildTechnicalSignalSummary,
@@ -22,6 +25,8 @@ import { buildIndustryValuationIndex, computeIndustryValuation } from '../src/li
 import { scoreVolumeQuality } from '../src/lib/volumeQuality.js';
 import { detectPatterns } from '../src/lib/patternDetection.js';
 import { aggregateSignalConfidence } from '../src/lib/signalConfidence.js';
+import { getMarginSurge } from '../src/lib/stockHealth.js';
+import { fetchMarginReports } from './lib/margin-reports.mjs';
 import { buildThemeRadar, TOPIC_DEFINITIONS } from './lib/theme-radar.mjs';
 import { buildThemeHistorySnapshot, mergeThemeHistory } from './lib/theme-history.mjs';
 import { mergeRadarReplayHistory } from './lib/radar-replay.mjs';
@@ -29,6 +34,9 @@ import { mergeBrokerBranchHistory } from './lib/broker-branch-history.mjs';
 import { buildGlobalMarketsDashboard, GLOBAL_MARKET_SYMBOLS } from './lib/global-markets.mjs';
 import { buildSelectionRadar } from './lib/selection-radar.mjs';
 import { buildEntryRadar } from './lib/entry-radar.mjs';
+import { refreshPotentialRadar } from './lib/potential-pipeline.mjs';
+import { refreshSerenityIfNeeded, usableSerenity } from './lib/serenity-refresh.mjs';
+import { misTradePrice } from '../src/lib/misTrade.js';
 import { buildWatchGroups } from './lib/watch-groups.mjs';
 import { buildBrokerBranchRadar } from './lib/broker-branch-radar.mjs';
 import { createResilientRequester } from './lib/resilient-request.mjs';
@@ -45,8 +53,9 @@ import {
 import {
   getFuturesSnapshotInstitutionIssues,
   hasCompleteFuturesSnapshot,
-  pickFirstCompleteFuturesInstitutionSnapshot,
+  hasCompleteFuturesInstitutionData,
 } from './lib/futures-quality.mjs';
+import { parseTaifexInstitutions } from './lib/taifex-institutions.mjs';
 import {
   buildEarningsCalendar,
   buildProductEvents,
@@ -558,6 +567,10 @@ function createHoldingDiff(previousSnapshot, currentSnapshot) {
     decreased: [],
   };
 
+  if ((currentSnapshot.code === '00991A' || currentSnapshot.provider === 'capital') && !diff.comparisonReady) {
+    diff.summary = summarizeDiff(diff);
+    return diff;
+  }
   for (const item of currentSnapshot.holdings ?? []) {
     const previous = 舊持股.get(item.code);
 
@@ -642,9 +655,9 @@ async function readJsonIfExists(filePath) {
   }
 }
 
-async function writeJson(filePath, value) {
+async function writeJson(filePath, value, indent = 2) {
   await mkdir(path.dirname(filePath), { recursive: true });
-  const payload = `${JSON.stringify(value, null, 2)}\n`;
+  const payload = `${JSON.stringify(value, null, indent)}\n`;
   const tempPath = `${filePath}.tmp`;
 
   for (let attempt = 1; attempt <= 8; attempt += 1) {
@@ -765,11 +778,12 @@ function parseAfterTradingStatsRow(rows) {
 
 async function fetchTwseAfterTradingOverview(date) {
   const payload = await fetchJson(`https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=${date}&type=ALLBUT0999&response=json`);
-  const 盤後日期 = normalizeDate(date);
+  const 盤後日期 = convertRocDateToIso(payload?.date);
+  if (!盤後日期 || 盤後日期 !== normalizeDate(date)) throw new Error('TWSE 盤後資料未公布或日期不符');
   const tables = payload?.tables ?? [];
   const indexRows = tableRowsToObjects(tables[0]);
   const marketStatsRows = tableRowsToObjects(tables[6]);
-  const breadthRows = tableRowsToObjects(tables[7]).map((item) => ({
+  const breadthRows = tableRowsToObjects(tables.find(t => t.fields?.includes('股票') && t.fields.includes('整體市場'))).map((item) => ({
     ...item,
     出表日期: 盤後日期,
   }));
@@ -1115,57 +1129,12 @@ async function fetchNomuraSnapshot(etf) {
   };
 }
 
-async function fetchCapitalSnapshot(etf) {
-  const html = await fetchHtml(etf.sourceUrl);
-  const disclosureDate = html.match(/id="condition-date"[^>]*value="([^"]+)"/)?.[1];
-
-  if (!disclosureDate) {
-    throw new Error('群益 ETF 揭露日期解析失敗');
-  }
-
-  const stockSectionIndex = html.indexOf('id="buyback-stocks-section"');
-  const summarySection = stockSectionIndex >= 0 ? html.slice(0, stockSectionIndex) : html;
-  const summaryValues = Array.from(
-    summarySection.matchAll(/class="td cell auto"[^>]*>(?:<span[^>]*>TWD<\/span>)?\s*([\d,.-]+)/g),
-    (match) => toNumber(match[1]),
-  ).filter((value) => value !== null);
-
-  const [aum, nav, units] = summaryValues;
-
-  const holdings = sortHoldings(
-    Array.from(
-      html.matchAll(
-        /<div[^>]*class="tr show-for-medium"[^>]*>\s*<div[^>]*class="th"[^>]*>\s*([^<]+?)\s*<\/div>\s*<div[^>]*class="th"[^>]*>\s*([^<]+?)\s*<\/div>\s*<div[^>]*class="td"[^>]*>\s*([\d.]+)%\s*<\/div>\s*<div[^>]*class="td sm-full"[^>]*>\s*([\d,.-]+)\s*<\/div>\s*<\/div>/gms,
-      ),
-      (match) => ({
-        code: compactText(match[1]),
-        name: compactText(match[2]),
-        weight: toNumber(match[3]),
-        shares: toNumber(match[4]),
-      }),
-    ).filter((item) => item.name && item.weight !== null && item.shares !== null && isEtfHoldingCode(item.code)),
-  );
-
-  if (!holdings.length) {
-    throw new Error('群益 ETF 持股解析失敗');
-  }
-
+export async function fetchCapitalSnapshot(etf, previousTo = null) {
+  const data = await fetchCapitalPortfolio(etf, previousTo ?? formatTaipeiDate(new Date()), postJson, Boolean(previousTo));
   return {
-    code: etf.code,
-    name: etf.name,
-    fullName: etf.fullName,
-    provider: etf.provider,
-    providerLabel: etf.providerLabel,
-    sourceName: etf.sourceName,
-    sourceUrl: etf.sourceUrl,
-    trackingStatus: etf.trackingStatus,
-    disclosureDate: normalizeDate(disclosureDate),
-    aum,
-    nav,
-    units,
-    holdingsCount: holdings.length,
-    holdings,
-    fetchedAt: getCurrentIso(),
+    ...buildEtfSnapshot(etf, data),
+    valuationDate: data.valuationDate,
+    stockWeight: data.stockWeight,
   };
 }
 
@@ -1548,47 +1517,66 @@ async function fetchFubonSnapshot(etf) {
   });
 }
 
-async function fetchCtbcSnapshot(etf) {
-  const html = await fetchHtml(etf.sourceUrl);
-  const disclosureDate = html.match(/id="Label_AUM01">([^<]+)</)?.[1];
-  const aum = toNumber(html.match(/id="Label_AUM02">([^<]+)</)?.[1]);
-  const units = toNumber(html.match(/id="Label_AUM03">([^<]+)</)?.[1]);
-  const nav = toNumber(html.match(/id="Label_AUM04">([^<]+)</)?.[1]);
-  const holdings = sortHoldings(
-    Array.from(
-      html.matchAll(
-        /<tr>\s*<td>\s*([^<]+?)\s*<\/td>\s*<td>\s*([^<]+?)\s*<\/td>\s*<td>\s*([\d,.-]+)\s*<\/td>\s*<td>\s*([\d.]+)\s*<\/td>\s*<\/tr>/gms,
-      ),
-      (match) => ({
-        code: compactText(match[1]),
-        name: compactText(match[2]),
-        shares: toNumber(match[3]),
-        weight: toNumber(match[4]),
-      }),
-    ).filter((item) => item.code && item.name),
+function parseCtbcSnapshot(html, etf, today, retrievalTransport) {
+  const fundLabel = html.match(/id="Label_ETFNM"[^>]*>([^<]+)</i)?.[1];
+  const code = compactText(fundLabel).match(/股票代號\s*[:：]\s*([A-Z0-9]+)\b/i)?.[1];
+  if (!code || code !== etf.code) throw new Error('中信 ETF 回應基金代號不符');
+  const disclosureDate = requireCurrentOrPastSnapshotDate(
+    html.match(/id="Label_AUM01"[^>]*>([^<]+)</i)?.[1], today, '中信 ETF',
   );
+  const aum = toNumber(html.match(/id="Label_AUM02"[^>]*>([^<]+)</i)?.[1]);
+  const units = toNumber(html.match(/id="Label_AUM03"[^>]*>([^<]+)</i)?.[1]);
+  const nav = toNumber(html.match(/id="Label_AUM04"[^>]*>([^<]+)</i)?.[1]);
+  if (![aum, units, nav].every(value => value > 0)) throw new Error('中信 ETF 資產數值缺漏或異常');
 
-  if (!disclosureDate || !holdings.length) {
-    throw new Error('中信 ETF 持股解析失敗');
+  // The cash and margin table also has four columns. Only read the stock table.
+  const table = html.match(/<table\b[^>]*id="Table_STOCK"[^>]*>([\s\S]*?)<\/table>/i)?.[1] ?? '';
+  const holdings = [];
+  const seen = new Set();
+  for (const row of table.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)) {
+    const cells = Array.from(row[1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi), match => compactText(match[1]));
+    if (!cells.length) continue;
+    const [code, name, rawShares, rawWeight] = cells;
+    const shares = Number(rawShares?.replaceAll(',', '') || NaN);
+    const weight = Number(rawWeight || NaN);
+    if (cells.length !== 4 || !isEtfHoldingCode(code) || seen.has(code) || !name ||
+        !Number.isFinite(shares) || shares < 0 || !Number.isFinite(weight) || weight < 0 || weight > 100) {
+      throw new Error('中信 ETF 持股內容異常或代號重複');
+    }
+    seen.add(code);
+    holdings.push({ code, name, shares, weight });
   }
+  if (!holdings.length) throw new Error('中信 ETF 持股解析失敗');
+  return buildEtfSnapshot(etf, { disclosureDate, aum, nav, units, holdings, retrievalTransport });
+}
 
-  return {
-    code: etf.code,
-    name: etf.name,
-    fullName: etf.fullName,
-    provider: etf.provider,
-    providerLabel: etf.providerLabel,
-    sourceName: etf.sourceName,
-    sourceUrl: etf.sourceUrl,
-    trackingStatus: etf.trackingStatus,
-    disclosureDate: normalizeDate(disclosureDate),
-    aum,
-    nav,
-    units,
-    holdingsCount: holdings.length,
-    holdings,
-    fetchedAt: getCurrentIso(),
-  };
+function fetchCtbcReaderHtml(sourceUrl) {
+  return requestWithRetry('https://r.jina.ai/' + sourceUrl, {
+    headers: { accept: 'text/html', dnt: '1', 'x-no-cache': 'true', 'x-respond-with': 'html' },
+  }, {
+    標籤: '中信 ETF Reader ' + sourceUrl,
+    逾時毫秒: 30000,
+    重試次數: 2,
+    回應類型: 'text',
+  });
+}
+
+export async function fetchCtbcSnapshot(etf, {
+  fetchDirectHtml = fetchHtml,
+  fetchReaderHtml = fetchCtbcReaderHtml,
+  today = formatTaipeiDate(new Date()),
+} = {}) {
+  try {
+    return parseCtbcSnapshot(await fetchDirectHtml(etf.sourceUrl), etf, today, 'pcf');
+  } catch (directError) {
+    const reason = getErrorSummary(directError);
+    console.warn('[中信 ETF Reader 備援]', etf.code, reason);
+    try {
+      return parseCtbcSnapshot(await fetchReaderHtml(etf.sourceUrl), etf, today, 'reader-proxy');
+    } catch (readerError) {
+      throw new Error('中信 ETF 官方來源無法更新，直連 ' + reason + '，Reader 備援 ' + getErrorSummary(readerError));
+    }
+  }
 }
 
 async function fetchTaishinSnapshot(etf) {
@@ -1650,54 +1638,17 @@ async function fetchYuantaSnapshot(etf) {
   };
 }
 
-async function fetchFhSnapshot(etf) {
-  const html = await fetchHtml(etf.sourceUrl);
-  const 所有欄位 = new Map(
-    Array.from(
-      html.matchAll(/<tr[^>]*>\s*<th[^>]*>([\s\S]*?)<\/th>\s*<td[^>]*>([\s\S]*?)<\/td>\s*<\/tr>/g),
-      (match) => [stripHtmlTags(match[1]), stripHtmlTags(match[2])],
-    ),
-  );
-  const 所有日期 = Array.from(html.matchAll(/\d{4}\/\d{2}\/\d{2}/g), (match) => match[0]);
-  const disclosureDate = 所有日期.sort().at(-1) ?? null;
-
-  const aum = toNumber(所有欄位.get('基金資產淨值'));
-  const nav = toNumber(所有欄位.get('基金每單位淨值'));
-  const units = toNumber(所有欄位.get('基金在外流通單位數'));
-  const holdings = sortHoldings(
-    Array.from(
-      html.matchAll(
-        /<tr[^>]*>\s*<td[^>]*>\s*<span[^>]*>\s*([^<]+?)\s*<\/span>[\s\S]*?<td[^>]*>\s*<span[^>]*>\s*([^<]+?)\s*<\/span>[\s\S]*?<td[^>]*>\s*<span[^>]*>\s*([\d,.-]+)\s*<\/span>[\s\S]*?<td[^>]*>\s*<span[^>]*>\s*([\d,.-]+)\s*<\/span>[\s\S]*?<td[^>]*>\s*<span[^>]*>\s*([\d.]+)%\s*<\/span>[\s\S]*?<\/tr>/gms,
-      ),
-      (match) => ({
-        code: compactText(match[1]),
-        name: compactText(match[2]),
-        shares: toNumber(match[3]),
-        weight: toNumber(match[5]),
-      }),
-    ).filter((item) => item.code && item.name),
-  );
-
-  if (!disclosureDate || !holdings.length) {
-    throw new Error('復華 ETF 持股解析失敗');
-  }
-
+export async function fetchFhSnapshot(etf, previousTo = null) {
+  const data = await fetchFhWorkbook(previousTo ?? formatTaipeiDate(new Date()), url => requestWithRetry(
+    url,
+    { headers: { 'user-agent': 使用者代理, referer: etf.sourceUrl } },
+    { 標籤: `復華基金資產 ${url}`, 回應類型: 'array-buffer' },
+  ), Boolean(previousTo));
   return {
-    code: etf.code,
-    name: etf.name,
-    fullName: etf.fullName,
-    provider: etf.provider,
-    providerLabel: etf.providerLabel,
-    sourceName: etf.sourceName,
-    sourceUrl: etf.sourceUrl,
-    trackingStatus: etf.trackingStatus,
-    disclosureDate: normalizeDate(disclosureDate),
-    aum,
-    nav,
-    units,
-    holdingsCount: holdings.length,
-    holdings,
-    fetchedAt: getCurrentIso(),
+    ...buildEtfSnapshot(etf, data),
+    sourceName: '復華投信基金資產表（持股僅含股票，期貨另列）',
+    workbookUrl: data.workbookUrl,
+    derivatives: data.derivatives,
   };
 }
 
@@ -2049,6 +2000,12 @@ async function updateSingleEtf(etf, deployedCacheOptions = {}) {
   const diffPath = path.join(etfDir, 'diff-latest.json');
   const deployedBasePath = `data/etfs/${etf.code}`;
   const taipeiToday = formatTaipeiDate(new Date());
+  // Legacy HTML caches contain just the first ten stocks and cannot be compared.
+  const usable = value => {
+    if (etf.code === '00991A' && !isFhWorkbook(value)) return null;
+    if (etf.provider === 'capital' && (value?.code !== etf.code || !isCapitalPortfolio(value))) return null;
+    return value;
+  };
   let snapshot;
 
   try {
@@ -2065,8 +2022,8 @@ async function updateSingleEtf(etf, deployedCacheOptions = {}) {
       readDeployedOrLocalJson(`${deployedBasePath}/previous.json`, deployedCacheOptions),
     ]);
     const fallback = selectCacheFallback({
-      latest: cachedLatest,
-      previous: cachedPrevious,
+      latest: usable(cachedLatest),
+      previous: usable(cachedPrevious),
       today: taipeiToday,
     });
 
@@ -2122,8 +2079,8 @@ async function updateSingleEtf(etf, deployedCacheOptions = {}) {
     readDeployedOrLocalJson(`${deployedBasePath}/latest.json`, deployedCacheOptions),
     readDeployedOrLocalJson(`${deployedBasePath}/previous.json`, deployedCacheOptions),
   ]);
-  const existingLatest = getUsableCachedSnapshot(rawExistingLatest, taipeiToday);
-  const existingPrevious = getUsableCachedSnapshot(rawExistingPrevious, taipeiToday);
+  const existingLatest = getUsableCachedSnapshot(usable(rawExistingLatest), taipeiToday);
+  const existingPrevious = getUsableCachedSnapshot(usable(rawExistingPrevious), taipeiToday);
   let previousSnapshot =
     existingPrevious?.disclosureDate < disclosureDate ? existingPrevious : null;
 
@@ -2163,6 +2120,22 @@ async function updateSingleEtf(etf, deployedCacheOptions = {}) {
 
   if (existingLatest && existingLatest.disclosureDate !== disclosureDate) {
     previousSnapshot = existingLatest;
+  }
+
+  if (etf.code === '00991A' && !previousSnapshot) {
+    try {
+      previousSnapshot = await fetchFhSnapshot(etf, disclosureDate);
+    } catch (error) {
+      console.warn('[00991A] 無法驗證前期持股，暫停計算異動', error.message);
+    }
+  }
+
+  if (etf.provider === 'capital' && !previousSnapshot) {
+    try {
+      previousSnapshot = await fetchCapitalSnapshot(etf, disclosureDate);
+    } catch (error) {
+      console.warn(`[${etf.code}] 無法驗證前期持股，暫停計算異動`, error.message);
+    }
   }
 
   const diff = createHoldingDiff(previousSnapshot, snapshot);
@@ -2292,7 +2265,7 @@ async function requestWithRetry(
   });
 }
 
-async function fetchJson(url) {
+async function fetchJson(url, options = {}) {
   return requestWithRetry(url, {
     headers: {
       'user-agent': 使用者代理,
@@ -2302,6 +2275,7 @@ async function fetchJson(url) {
   }, {
     標籤: url,
     回應類型: 'json',
+    ...options,
   });
 }
 
@@ -2428,7 +2402,7 @@ function parseMisMarketSnapshot(payload) {
   };
 }
 
-function parseMisStockSnapshot(item, codeOverride = null) {
+export function parseMisStockSnapshot(item, codeOverride = null) {
   const code = compactText(codeOverride ?? item?.c ?? '').toUpperCase();
 
   if (!code) {
@@ -2440,13 +2414,8 @@ function parseMisStockSnapshot(item, codeOverride = null) {
   const previousClose = toNumber(item?.y);
   const volumeLots = toNumber(item?.v);
   const latestTradeVolumeLots = toNumber(item?.tv);
-  const lastPrice =
-    toNumber(item?.z) ??
-    toNumber(item?.pz) ??
-    toNumber(String(item?.b ?? '').split('_')[0]) ??
-    toNumber(String(item?.a ?? '').split('_')[0]) ??
-    toNumber(item?.o) ??
-    previousClose;
+  const lastPrice = misTradePrice(item);
+  if (lastPrice === null) return null;
   const change = lastPrice !== null && previousClose !== null ? lastPrice - previousClose : null;
   const changePercent = previousClose ? (change / previousClose) * 100 : null;
 
@@ -2476,14 +2445,23 @@ async function fetchMisMarketSnapshot() {
   return parseMisMarketSnapshot(await fetchJson(buildMisSnapshotUrl('tse_t00.tw')));
 }
 
-async function fetchMisStockSnapshotsBatch(codes, batchSize = 12) {
+export async function fetchMisStockSnapshotsBatch(codes, batchSize = 12, get = fetchJson) {
   const normalizedCodes = [...new Set((codes ?? []).map((code) => compactText(code).toUpperCase()).filter(Boolean))];
   const snapshotMap = new Map();
 
   for (let index = 0; index < normalizedCodes.length; index += batchSize) {
     const batch = normalizedCodes.slice(index, index + batchSize);
     const channels = batch.flatMap((code) => [`tse_${code}.tw`, `otc_${code}.tw`]).join('|');
-    const payload = await fetchJson(buildMisSnapshotUrl(channels));
+    let payload;
+    try {
+      payload = await get(buildMisSnapshotUrl(channels), {
+        標籤: 'TWSE 即時行情 ' + batch[0], 逾時毫秒: 8000, 重試次數: 2,
+      });
+    } catch (error) {
+      console.warn('[略過即時行情批次]', batch.join(','), getErrorSummary(error));
+      if ([403, 429].includes(error?.status)) break;
+      continue;
+    }
 
     for (const item of payload?.msgArray ?? []) {
       const snapshot = parseMisStockSnapshot(item);
@@ -2591,7 +2569,7 @@ function buildOfficialStockDailyRow(市場個股資料, 市場資料日期, prev
   const low = toNumber(市場個股資料?.最低價);
   const close = toNumber(市場個股資料?.收盤價);
 
-  if (!date || open === null || high === null || low === null || close === null) {
+  if (!date || !validDailyPrices({ open, high, low, close })) {
     return null;
   }
 
@@ -2620,8 +2598,13 @@ function buildOfficialStockDailyRow(市場個股資料, 市場資料日期, prev
   };
 }
 
+export function validDailyPrices({ open, high, low, close }) {
+  return [open, high, low, close].every(p => Number.isFinite(p) && p > 0)
+    && low <= Math.min(open, close) && high >= Math.max(open, close);
+}
+
 function mergeLatestOfficialDailyRow(rows = [], 市場個股資料, 市場資料日期) {
-  const existingRows = (rows ?? []).filter((item) => normalizeDate(item?.date));
+  const existingRows = (rows ?? []).filter((item) => normalizeDate(item?.date) && validDailyPrices(item));
   const previousClose = existingRows.at(-1)?.close ?? null;
   const latestOfficialRow = buildOfficialStockDailyRow(市場個股資料, 市場資料日期, previousClose);
 
@@ -3277,7 +3260,7 @@ function buildListedStockMarketData(item) {
   return {
     代號: compactText(item.Code),
     名稱: compactText(item.Name),
-    日期: normalizeDate(item.Date),
+    日期: convertRocDateToIso(item.Date),
     開盤價: toNumber(item.OpeningPrice),
     最高價: toNumber(item.HighestPrice),
     最低價: toNumber(item.LowestPrice),
@@ -3625,7 +3608,6 @@ async function fetchMarketOverview(優先日期 = null, 既有市場總覽 = nul
     ...(盤後估值結果?.length ? 盤後估值結果 : valuationRowsOpenApi),
     ...(tpexValuationRows ?? []).filter((item) => isCommonStockCode(item.SecuritiesCompanyCode)).map(buildTpexValuationRow),
   ];
-  const breadthRows = 盤後總覽結果?.breadthRows?.length ? 盤後總覽結果.breadthRows : breadthRowsOpenApi;
 
   const 指數卡片 = buildIndexCardData(indexRows);
   let 節奏原始列 = [...trendRows];
@@ -3724,10 +3706,21 @@ async function fetchMarketOverview(優先日期 = null, 既有市場總覽 = nul
     .filter((item) => (item.成交值 ?? 0) >= 300000000 && item.漲跌幅 !== null)
     .sort((left, right) => (right.漲跌幅 ?? -Infinity) - (left.漲跌幅 ?? -Infinity))
     .slice(0, 10);
-  const 市場廣度 = buildMarketBreadthData(breadthRows, 盤後總覽結果?.date ?? null);
   const 外資類股焦點 = buildForeignSectorFocus(foreignIndustryRows);
   const 外資持股焦點 = buildForeignHoldingFocus(foreignTopRows);
   const 盤後資料日期 = 最新大盤.日期 ?? 指數卡片[0]?.日期 ?? null;
+  // During the session today's MI_INDEX does not exist yet. Only use breadth
+  // for the last completed trading day, even if twtazu_od serves old rows.
+  let breadthRows = 盤後總覽結果?.date === 盤後資料日期 ? 盤後總覽結果.breadthRows : [];
+  if (!breadthRows.length && 盤後資料日期) {
+    breadthRows = breadthRowsOpenApi.filter(row => convertRocDateToIso(row.出表日期) === 盤後資料日期);
+    if (!breadthRows.length && 盤後資料日期.replaceAll('-', '') !== 今日查詢字串) {
+      const lastReport = await fetchTwseAfterTradingOverview(盤後資料日期.replaceAll('-', '')).catch(() => null);
+      breadthRows = lastReport?.breadthRows ?? [];
+    }
+  }
+  const 市場廣度 = buildMarketBreadthData(breadthRows, 盤後資料日期)
+    ?? (既有市場總覽?.市場廣度?.資料日期 === 盤後資料日期 ? 既有市場總覽.市場廣度 : null);
 
   const 大盤摘要 = {
     資料日期: 盤後資料日期,
@@ -4368,7 +4361,7 @@ function buildInstitutionalDivergence(日資料清單) {
     .slice(0, 12);
 }
 
-async function fetchRecentInstitutionalTrading(個股索引, 目標交易日數 = 5, 優先日期 = null) {
+export async function fetchRecentInstitutionalTrading(個股索引, 目標交易日數 = 5, 優先日期 = null) {
   const 日資料清單 = [];
   const 起始日 = createTaipeiNoonDate(優先日期);
   const 最大回看自然日 = Math.max(12, 目標交易日數 * 2 + 10);
@@ -4524,7 +4517,7 @@ function parseFuturesInstitutionRow(rowHtml) {
   ] = cells;
 
   return {
-    身份別,
+    身份別: 身份別 === '外資及陸資' ? '外資' : 身份別,
     交易多方口數: toNumber(交易多方口數),
     交易多方契約金額: toNumber(交易多方契約金額),
     交易空方口數: toNumber(交易空方口數),
@@ -4566,8 +4559,10 @@ async function fetchFuturesContractData(queryDate, commodityId) {
     /<td class="sheet-sticky serial-1" rowspan="3"[\s\S]*?<div[^>]*>\s*(\d+)\s*<\/div><\/td>\s*<td class="sheet-sticky serial-2" rowspan="3"[\s\S]*?<div[^>]*>\s*([^<]+?)\s*<\/div><\/td>([\s\S]*?)<\/TR>\s*<TR class="12bk">([\s\S]*?)<\/TR>\s*<TR class="12bk">([\s\S]*?)<\/TR>/i,
   );
 
-  if (!match) {
-    throw new Error(`${commodityId} 期貨資料解析失敗`);
+  const actualDate = html.match(/日期\s*(\d{4}\/\d{2}\/\d{2})\s*<\/span>/i)?.[1];
+  const expectedName = commodityId === 'MXF' ? '小型臺指期貨' : '微型臺指期貨';
+  if (!match || actualDate !== queryDate || stripHtmlTags(match[2]).replace('台', '臺') !== expectedName) {
+    throw new Error(`${commodityId} 期貨資料日期或契約不符`);
   }
 
   return {
@@ -4580,76 +4575,30 @@ async function fetchFuturesContractData(queryDate, commodityId) {
 const TAIFEX法人期貨OpenApi網址 =
   'https://openapi.taifex.com.tw/v1/MarketDataOfMajorInstitutionalTradersDetailsOfFuturesContractsBytheDate';
 
-function buildTaifexInstitutionRow(row) {
-  const 身份原文 = compactText(row?.Item);
-  return {
-    身份別: 身份原文 === '外資及陸資' ? '外資' : 身份原文,
-    交易多方口數: toNumber(row?.['TradingVolume(Long)']),
-    交易多方契約金額: toNumber(row?.['TradingValue(Long)(Thousands)']),
-    交易空方口數: toNumber(row?.['TradingVolume(Short)']),
-    交易空方契約金額: toNumber(row?.['TradingValue(Short)(Thousands)']),
-    交易淨口數: toNumber(row?.['TradingVolume(Net)']),
-    交易淨契約金額: toNumber(row?.['TradingValue(Net)(Thousands)']),
-    未平倉多方口數: toNumber(row?.['OpenInterest(Long)']),
-    未平倉多方契約金額: toNumber(row?.['ContractValueofOpenInterest(Long)(Thousands)']),
-    未平倉空方口數: toNumber(row?.['OpenInterest(Short)']),
-    未平倉空方契約金額: toNumber(row?.['ContractValueofOpenInterest(Short)(Thousands)']),
-    未平倉淨口數: toNumber(row?.['OpenInterest(Net)']),
-    未平倉淨契約金額: toNumber(row?.['ContractValueofOpenInterest(Net)(Thousands)']),
-  };
+export async function fetchFuturesOpenApiData(優先日期 = null) {
+  const payload = await requestWithRetry(TAIFEX法人期貨OpenApi網址, {
+    headers: { 'user-agent': 使用者代理, accept: 'application/json' },
+  }, { 標籤: 'TAIFEX 法人期貨 OpenAPI', 回應類型: 'array-buffer' });
+  return parseTaifexInstitutions(payload, 優先日期);
 }
 
-async function fetchFuturesOpenApiData(優先日期 = null) {
-  const payload = await fetchJson(TAIFEX法人期貨OpenApi網址);
-  const rows = Array.isArray(payload) ? payload : payload?.data;
-  if (!Array.isArray(rows) || !rows.length) {
-    throw new Error('TAIFEX OpenAPI 期貨法人資料為空');
-  }
-
-  const 優先日期文字 = normalizeDate(優先日期);
-  const 可用日期 = [...new Set(rows.map((row) => normalizeDate(row?.Date)).filter(Boolean))]
-    .filter((date) => !優先日期文字 || date <= 優先日期文字)
-    .sort()
-    .reverse();
-  if (!可用日期.length) {
-    throw new Error(`TAIFEX OpenAPI 沒有不晚於 ${優先日期文字 ?? '目標日'} 的資料`);
-  }
-
-  const 契約設定 = [
-    { 商品代碼: 'MXF', 契約名稱: '小型臺指期貨' },
-    { 商品代碼: 'TMF', 契約名稱: '微型臺指期貨' },
-  ];
-  const 候選快照 = 可用日期.map((資料日期) => ({
-    資料日期,
-    契約列表: 契約設定.map((contract) => ({
-      ...contract,
-      法人資料: rows
-        .filter(
-          (row) =>
-            normalizeDate(row?.Date) === 資料日期 &&
-            compactText(row?.ContractCode) === contract.契約名稱,
-        )
-        .map(buildTaifexInstitutionRow)
-        .filter((item) => item.身份別),
-    })),
-  }));
-  const 完整快照 = pickFirstCompleteFuturesInstitutionSnapshot(候選快照);
-
-  if (!完整快照) {
-    const 最新快照 = 候選快照[0];
-    const issues = getFuturesSnapshotInstitutionIssues(最新快照);
-    throw new Error(
-      `TAIFEX OpenAPI ${最新快照?.資料日期 ?? '最新日期'} 資料尚未完整：${issues.join('、')}`,
-    );
-  }
-
-  return {
-    ...完整快照,
-    source: 'taifex-openapi',
-    fallbackFromDate: 完整快照.資料日期 === 候選快照[0]?.資料日期
-      ? null
-      : 候選快照[0]?.資料日期 ?? null,
-  };
+export async function fetchFuturesReport(優先日期) {
+  const end = createTaipeiNoonDate(優先日期);
+  const payload = await requestWithRetry('https://www.taifex.com.tw/cht/3/futContractsDateDown', {
+    method: 'POST',
+    headers: {
+      'user-agent': 使用者代理,
+      'content-type': 'application/x-www-form-urlencoded',
+      referer: 'https://www.taifex.com.tw/cht/3/futContractsDate',
+    },
+    body: new URLSearchParams({
+      queryStartDate: formatTaifexDateText(formatTaipeiDate(addDays(end, -12))),
+      queryEndDate: formatTaifexDateText(formatTaipeiDate(end)),
+      commodityId: '',
+    }).toString(),
+  }, { 標籤: 'TAIFEX 三大法人區間報表', 回應類型: 'array-buffer' });
+  const report = parseTaifexInstitutions(payload, 優先日期);
+  return { ...report, source: 'taifex-institution-download' };
 }
 
 async function fetchFuturesLegacyData(優先日期 = null) {
@@ -4686,23 +4635,26 @@ async function fetchFuturesLegacyData(優先日期 = null) {
   throw 最後錯誤 ?? new Error('TAIFEX HTML 期貨籌碼資料暫時無法取得');
 }
 
-function buildFuturesObservationAdvice(契約資料) {
-  const 外資 = 契約資料.法人資料.find((item) => item.身份別 === '外資') ?? {};
-  const 自營商 = 契約資料.法人資料.find((item) => item.身份別 === '自營商') ?? {};
-  const 投信 = 契約資料.法人資料.find((item) => item.身份別 === '投信') ?? {};
+export function buildFuturesObservationAdvice(契約資料) {
+  if (!hasCompleteFuturesInstitutionData(契約資料)) {
+    return { 方向: '待補資料', 觀察建議: ['三大法人交易或未平倉口數尚未完整，暫不判讀方向。'] };
+  }
+  const 外資 = 契約資料.法人資料.find((item) => item.身份別 === '外資');
+  const 自營商 = 契約資料.法人資料.find((item) => item.身份別 === '自營商');
+  const 投信 = 契約資料.法人資料.find((item) => item.身份別 === '投信');
   let 方向 = '區間整理';
 
-  if ((外資.未平倉淨口數 ?? 0) > 0 && (自營商.未平倉淨口數 ?? 0) > 0) {
+  if (外資.未平倉淨口數 > 0 && 自營商.未平倉淨口數 > 0) {
     方向 = '偏多觀察';
-  } else if ((外資.未平倉淨口數 ?? 0) < 0 && (自營商.未平倉淨口數 ?? 0) < 0) {
+  } else if (外資.未平倉淨口數 < 0 && 自營商.未平倉淨口數 < 0) {
     方向 = '偏空觀察';
-  } else if ((外資.未平倉淨口數 ?? 0) === 0) {
+  } else if (外資.未平倉淨口數 === 0) {
     方向 = '中性等待';
   }
 
   const 建議 = [
-    `外資未平倉淨口數 ${外資.未平倉淨口數 ?? 0} 口，自營商未平倉淨口數 ${自營商.未平倉淨口數 ?? 0} 口。`,
-    `單日交易淨口數方面，外資 ${外資.交易淨口數 ?? 0} 口，投信 ${投信.交易淨口數 ?? 0} 口，自營商 ${自營商.交易淨口數 ?? 0} 口。`,
+    `外資未平倉淨口數 ${外資.未平倉淨口數} 口，自營商未平倉淨口數 ${自營商.未平倉淨口數} 口。`,
+    `單日交易淨口數方面，外資 ${外資.交易淨口數} 口，投信 ${投信.交易淨口數} 口，自營商 ${自營商.交易淨口數} 口。`,
   ];
 
   if (方向 === '偏多觀察') {
@@ -4719,7 +4671,7 @@ function buildFuturesObservationAdvice(契約資料) {
   };
 }
 
-async function fetchFuturesChipData(優先日期, 既有期貨籌碼 = null) {
+export async function fetchFuturesChipData(優先日期, 既有期貨籌碼 = null, 盤後日期 = 優先日期) {
   const 錯誤清單 = [];
   let 基礎資料 = null;
   const 既有期貨資料完整 = hasCompleteFuturesSnapshot(既有期貨籌碼);
@@ -4728,12 +4680,22 @@ async function fetchFuturesChipData(優先日期, 既有期貨籌碼 = null) {
     基礎資料 = await fetchFuturesOpenApiData(優先日期);
   } catch (error) {
     錯誤清單.push(`OpenAPI: ${getErrorSummary(error)}`);
-    console.warn(`[期貨 OpenAPI 改走 HTML fallback] ${getErrorSummary(error)}`);
+    console.warn(`[期貨 OpenAPI 改查期交所下載報表] ${getErrorSummary(error)}`);
   }
 
-  if (!基礎資料) {
+  if (!基礎資料 || (盤後日期 && 基礎資料.資料日期 < 盤後日期)) {
     try {
-      基礎資料 = await fetchFuturesLegacyData(優先日期);
+      const 報表 = await fetchFuturesReport(盤後日期 ?? 優先日期);
+      if (!基礎資料 || 報表.資料日期 > 基礎資料.資料日期) 基礎資料 = 報表;
+    } catch (error) {
+      錯誤清單.push(`期交所下載報表: ${getErrorSummary(error)}`);
+    }
+  }
+
+  if (!基礎資料 || (盤後日期 && 基礎資料.資料日期 < 盤後日期)) {
+    try {
+      const html = await fetchFuturesLegacyData(盤後日期 ?? 優先日期);
+      if (!基礎資料 || html.資料日期 > 基礎資料.資料日期) 基礎資料 = html;
     } catch (error) {
       錯誤清單.push(`HTML fallback: ${getErrorSummary(error)}`);
       console.warn(`[期貨 HTML fallback 失敗] ${getErrorSummary(error)}`);
@@ -4805,11 +4767,13 @@ async function fetchFuturesChipData(優先日期, 既有期貨籌碼 = null) {
             舊歷史資料: 既有技術面資料?.歷史資料 ?? [],
           }),
         });
-        技術面資料.stale = false;
+        const 行情日期 = 技術面資料.歷史資料.at(-1)?.date ?? null;
+        技術面資料.stale = 行情日期 !== 基礎資料.資料日期;
+        if (技術面資料.stale) 技術資料沿用數 += 1;
         技術面資料.sourceHealth = {
-          status: 'healthy',
+          status: 技術面資料.stale ? 'stale' : 'healthy',
           source: 'taifex-daily-market-download',
-          dataDate: 技術面資料.priceDate ?? 基礎資料.資料日期,
+          dataDate: 行情日期,
         };
       } catch (error) {
         技術資料沿用數 += 1;
@@ -4849,7 +4813,8 @@ async function fetchFuturesChipData(優先日期, 既有期貨籌碼 = null) {
       };
     }),
   );
-  const 使用較舊完整資料 = Boolean(基礎資料.fallbackFromDate);
+  const 待補日期 = 盤後日期 && 基礎資料.資料日期 < 盤後日期 ? 盤後日期 : 基礎資料.fallbackFromDate;
+  const 使用較舊完整資料 = Boolean(待補日期);
   const sourceStatus = 基礎資料.source === 'taifex-openapi' && !技術資料沿用數 && !使用較舊完整資料
     ? 'healthy'
     : 'partial';
@@ -4863,16 +4828,19 @@ async function fetchFuturesChipData(優先日期, 既有期貨籌碼 = null) {
       status: sourceStatus,
       source: 基礎資料.source,
       dataDate: 基礎資料.資料日期,
-      fallbackFromDate: 基礎資料.fallbackFromDate ?? null,
+      format: 基礎資料.format ?? 'html',
+      fallbackFromDate: 待補日期 ?? null,
       technicalHistoryStaleCount: 技術資料沿用數,
       fallbackErrors: 錯誤清單,
     },
     資料說明: [
       基礎資料.source === 'taifex-openapi'
         ? '資料來源：臺灣期貨交易所 OpenAPI 三大法人區分各期貨契約每日交易資訊。'
-        : '資料來源：臺灣期貨交易所三大法人區分各商品每日交易資訊（HTML fallback）。',
+        : 基礎資料.source === 'taifex-institution-download'
+          ? '臺灣期貨交易所三大法人區分各期貨契約每日交易資訊下載報表。'
+          : '臺灣期貨交易所三大法人區分各商品每日交易資訊（網頁版）。',
       ...(使用較舊完整資料
-        ? [`${基礎資料.fallbackFromDate} 資料尚未完整，暫用 ${基礎資料.資料日期} 的完整期貨快照。`]
+        ? [`${待補日期} 資料尚未完整，暫用 ${基礎資料.資料日期} 的完整期貨快照。`]
         : []),
       '技術走勢來源：臺灣期貨交易所期貨每日交易行情下載；優先沿用已部署歷史，只補最近缺口。',
       '以小型臺指期貨與微型臺指期貨作為散戶常見觀察標的，內容僅供籌碼研究參考。',
@@ -5467,13 +5435,13 @@ function buildActiveEtfExposureIndex(ETF結果) {
   );
 }
 
-function buildMarginTradingIndex(rows, 資料日期 = null) {
+export function buildMarginTradingIndex(rows) {
   const map = new Map();
 
   for (const row of rows) {
     const code = compactText(row['股票代號']);
 
-    if (!isCommonStockCode(code)) continue;
+    if (!isCommonStockCode(code) || !row.date || map.get(code)?.date > row.date) continue;
 
     const 融資今日餘額 = toNumber(row['融資今日餘額']);
     const 融資前日餘額 = toNumber(row['融資前日餘額']);
@@ -5512,7 +5480,9 @@ function buildMarginTradingIndex(rows, 資料日期 = null) {
     }
 
     map.set(code, {
-      date: 資料日期,
+      date: row.date,
+      source: row.venue,
+      unit: '張',
       marginBuy: toNumber(row['融資買進']),
       marginSell: toNumber(row['融資賣出']),
       marginRepay: toNumber(row['融資現金償還']),
@@ -5520,7 +5490,7 @@ function buildMarginTradingIndex(rows, 資料日期 = null) {
       marginToday: 融資今日餘額,
       marginLimit: 融資限額,
       marginChange: 融資增減,
-      marginUsage: 融資限額 ? ((融資今日餘額 ?? 0) / 融資限額) * 100 : null,
+      marginUsage: 融資限額 && 融資今日餘額 !== null ? (融資今日餘額 / 融資限額) * 100 : null,
       shortBuy: toNumber(row['融券買進']),
       shortSell: toNumber(row['融券賣出']),
       shortRepay: toNumber(row['融券現券償還']),
@@ -5528,7 +5498,7 @@ function buildMarginTradingIndex(rows, 資料日期 = null) {
       shortToday: 融券今日餘額,
       shortLimit: 融券限額,
       shortChange: 融券增減,
-      shortUsage: 融券限額 ? ((融券今日餘額 ?? 0) / 融券限額) * 100 : null,
+      shortUsage: 融券限額 && 融券今日餘額 !== null ? (融券今日餘額 / 融券限額) * 100 : null,
       offset: toNumber(row['資券互抵']),
       shortToMarginRatio: 券資比,
       note: compactText(row['註記']),
@@ -5575,6 +5545,7 @@ function buildStockSummaryData({
     maBullStack: Boolean(最新指標.maBullStack),
     maStackCrossedAbove240: Boolean(最新指標.maStackCrossedAbove240),
     foreign5Day: 法人買賣?.summary?.foreign5Day ?? null,
+    institutionalDate: 法人買賣?.days?.[0]?.date ?? null,
     investmentTrust5Day: 法人買賣?.summary?.investmentTrust5Day ?? null,
     total5Day: 法人買賣?.summary?.total5Day ?? null,
     largeHolderRatio: 持股分散?.largeHolderRatio ?? null,
@@ -5765,10 +5736,10 @@ function enrichStockSummaryList({
       industryValuation: 產業估值,
       pePercentile: 產業估值.pePercentile,
       valuationTone: 產業估值.valuationTone,
+      marginDate: 融資融券?.date ?? null,
       marginUsage: 融資融券?.marginUsage ?? null,
       marginChange: 融資融券?.marginChange ?? null,
-      hasMarginSurge:
-        (toNumber(融資融券?.marginUsage) ?? 0) >= 40 || (toNumber(融資融券?.marginChange) ?? 0) >= 800000,
+      hasMarginSurge: getMarginSurge(融資融券),
       industryRank: 同產業比較?.rank20Day ?? null,
       industryPeerCount: 同產業比較?.peerCount ?? null,
       industryRankPct: 產業排名百分位,
@@ -5778,7 +5749,7 @@ function enrichStockSummaryList({
   });
 }
 
-function buildStockSearchIndex({
+export function buildStockSearchIndex({
   全部個股,
   公司概況索引,
   評價索引,
@@ -5819,6 +5790,14 @@ function buildStockSearchIndex({
       dividendYield: 評價面?.殖利率 ?? null,
       pbRatio: 評價面?.股價淨值比 ?? null,
       hasLocalDetail: Boolean(明細摘要),
+      institutionalDate: 明細摘要?.institutionalDate ?? null,
+      foreign5Day: 明細摘要?.foreign5Day ?? null,
+      investmentTrust5Day: 明細摘要?.investmentTrust5Day ?? null,
+      total5Day: 明細摘要?.total5Day ?? null,
+      foreignTargetPrice: 明細摘要?.foreignTargetPrice ?? null,
+      foreignTargetPricePremium: 明細摘要?.foreignTargetPricePremium ?? null,
+      foreignTargetBroker: 明細摘要?.foreignTargetBroker ?? null,
+      foreignTargetCount: 明細摘要?.foreignTargetCount ?? 0,
       return20: 明細摘要?.return20 ?? null,
       return60: 明細摘要?.return60 ?? null,
       ma5: 明細摘要?.ma5 ?? null,
@@ -5845,6 +5824,7 @@ function buildStockSearchIndex({
       industryValuation: 明細摘要?.industryValuation ?? null,
       pePercentile: 明細摘要?.pePercentile ?? null,
       valuationTone: 明細摘要?.valuationTone ?? null,
+      marginDate: 明細摘要?.marginDate ?? null,
       marginUsage: 明細摘要?.marginUsage ?? null,
       marginChange: 明細摘要?.marginChange ?? null,
       hasMarginSurge: Boolean(明細摘要?.hasMarginSurge),
@@ -6061,7 +6041,7 @@ function buildSecurityCandidateList({ 市場總覽, 法人追蹤, ETF結果, 全
   return [...map.values()].sort((left, right) => left.code.localeCompare(right.code));
 }
 
-function buildStockInstitutionalDetail(code, 日資料清單) {
+export function buildStockInstitutionalDetail(code, 日資料清單) {
   const expectedDates = 日資料清單.map((day) => day.日期).filter(Boolean);
   const days = 日資料清單
     .map((day) => ({
@@ -6076,7 +6056,9 @@ function buildStockInstitutionalDetail(code, 日資料清單) {
     .filter((item) => item.foreign !== null || item.investmentTrust !== null || item.dealer !== null || item.total !== null);
   const actualDates = new Set(days.map((item) => item.date).filter(Boolean));
   const missingDates = expectedDates.filter((date) => !actualDates.has(date));
-  const recentFiveDays = days.slice(0, 5);
+  const recentFiveDays = days.filter(item => expectedDates.slice(0, 5).includes(item.date));
+  const fiveDayNet = key => recentFiveDays.length === 5 && recentFiveDays.every(day => Number.isFinite(day[key]))
+    ? recentFiveDays.reduce((total, day) => total + day[key], 0) : null;
 
   return {
     days,
@@ -6089,10 +6071,10 @@ function buildStockInstitutionalDetail(code, 日資料清單) {
       market: days[0]?.market ?? null,
     },
     summary: {
-      foreign5Day: recentFiveDays.reduce((total, item) => total + (item.foreign ?? 0), 0),
-      investmentTrust5Day: recentFiveDays.reduce((total, item) => total + (item.investmentTrust ?? 0), 0),
-      dealer5Day: recentFiveDays.reduce((total, item) => total + (item.dealer ?? 0), 0),
-      total5Day: recentFiveDays.reduce((total, item) => total + (item.total ?? 0), 0),
+      foreign5Day: fiveDayNet('foreign'),
+      investmentTrust5Day: fiveDayNet('investmentTrust'),
+      dealer5Day: fiveDayNet('dealer'),
+      total5Day: fiveDayNet('total'),
     },
   };
 }
@@ -6398,7 +6380,8 @@ async function writeStockDetailData(候選清單, 日資料清單, tdcc索引, �
       try {
         盤中走勢 = await fetchYahooIntradaySeries([`${item.code}.TW`, `${item.code}.TWO`]);
       } catch (error) {
-        console.warn(`[股票分時沿用快取] ${item.code} ${error instanceof Error ? error.message : String(error)}`);
+        if (盤中走勢?.marketDate !== 其他索引.市場資料日期) 盤中走勢 = null;
+        console.warn(`[股票分時${盤中走勢 ? '沿用當日快取' : '待補'}] ${item.code} ${error instanceof Error ? error.message : String(error)}`);
       }
 
       const 本次法人買賣 = buildStockInstitutionalDetail(item.code, 日資料清單);
@@ -6556,7 +6539,7 @@ async function writeStockDetailData(候選清單, 日資料清單, tdcc索引, �
           'TPEx daily close quotes',
           'TWSE T86',
           'TDCC 1-5',
-          'TWSE OpenAPI MI_MARGN',
+          'TWSE MI_MARGN、TPEx 融資融券餘額日報',
           'TWSE OpenAPI punish',
           'TWSE OpenAPI notetrans',
           'TWSE OpenAPI TWT48U_ALL',
@@ -6771,6 +6754,7 @@ async function main() {
   const 期貨籌碼 = await fetchFuturesChipData(
     市場總覽.即時狀態?.marketDate ?? 市場總覽.資料日期,
     既有儀表板?.期貨籌碼 ?? null,
+    市場總覽.盤後資料日期,
   ).catch((error) => {
     const reason = `未預期的期貨更新錯誤：${getErrorSummary(error)}`;
     console.warn(`[期貨資料保護性 fallback] ${reason}`);
@@ -6860,15 +6844,12 @@ async function main() {
     console.warn(`[個股即時快照略過] ${error instanceof Error ? error.message : String(error)}`);
   }
 
-  let 融資融券索引 = new Map();
-  try {
-    融資融券索引 = buildMarginTradingIndex(
-      await fetchJson('https://openapi.twse.com.tw/v1/exchangeReport/MI_MARGN'),
-      市場總覽.資料日期,
-    );
-  } catch (error) {
-    console.warn(`[融資融券略過] ${error instanceof Error ? error.message : String(error)}`);
-  }
+  const 融資融券報表 = await fetchMarginReports({
+    marketDate: 市場總覽.盤後資料日期 ?? 市場總覽.資料日期,
+    sessions: 市場總覽.近五日節奏.map(day => day.日期),
+    fetchJson,
+  });
+  const 融資融券索引 = buildMarginTradingIndex(融資融券報表.rows);
   const 主動ETF曝光索引 = buildActiveEtfExposureIndex(successes);
   const 個股新聞清單 = await fetchStockNewsBatch(個股候選清單);
   const 個股新聞索引 = new Map(個股新聞清單.map((item) => [item.code, item]));
@@ -6981,6 +6962,18 @@ async function main() {
       selectionRadar: 選股雷達資料,
       themeHistory: 題材輪動歷史,
     });
+  await refreshPotentialRadar({
+    read: readDeployedOrLocalJson,
+    write: (name, data) => writeJson(path.join(選股雷達資料目錄, name), data, 0),
+    marketDate: 市場總覽.盤後資料日期,
+    market: 市場總覽,
+    monthlyRevenueIndex: 月營收索引,
+    days: 完整法人日資料清單,
+    loadFlows: (count, date) => fetchRecentInstitutionalTrading(new Map(), count, date),
+    stockList: 股票搜尋索引,
+    newsList: 個股新聞清單,
+    generatedAt: 產生時間,
+  });
   const 已部署分點勝率雷達 = await readDeployedOrLocalJson('data/radar/broker-branches.json');
   const 已部署分點健康 = isHealthyBrokerBranchSnapshot(已部署分點勝率雷達);
   const 強制每日重抓 = /^(?:1|true|yes)$/i.test(String(process.env.FORCE_DAILY_REFRESH ?? ''));
@@ -7131,6 +7124,7 @@ async function main() {
     market: 市場總覽.sourceHealth ?? { status: 'healthy', source: 'twse-tpex-market-data' },
     etf: ETF來源健康,
     financial: 財務來源健康,
+    margin: 融資融券報表.sourceHealth,
     institutional: 法人追蹤.sourceHealth,
     futures: 期貨籌碼.sourceHealth,
     brokerBranches: 分點勝率雷達資料.sourceHealth,
@@ -7169,6 +7163,7 @@ async function main() {
     topicHistoryPath: 'data/topics/history.json',
     stockRadarHistoryPath: 'data/radar/history.json',
     entryRadarPath: 'data/radar/entry.json',
+    potentialRadarPath: 'data/radar/potential.json',
     dispositionRadarPath: 'data/radar/disposition.json',
     brokerBranchRadarPath: 'data/radar/broker-branches.json',
     brokerBranchHistoryPath: 'data/radar/broker-branches-history.json',
@@ -7255,6 +7250,24 @@ async function main() {
   await writeJson(path.join(財報日曆資料目錄, 'product-events.json'), 產品事件資料);
   await writeJson(path.join(內部人資料目錄, 'holdings.json'), 內部人持股資料);
 
+  const serenityPath = path.join(資料目錄, 'influencers', 'serenity', 'summary.json');
+  try {
+    await refreshSerenityIfNeeded({
+      generatedAt: 產生時間,
+      read: async relativePath => {
+        const [remote, local] = await Promise.all([
+          readDeployedOrLocalJson(relativePath, { remoteAttempts: 1, remoteTimeoutMs: 10000 }),
+          readJsonIfExists(serenityPath),
+        ]);
+        return [remote, local].filter(usableSerenity)
+          .sort((a, b) => Date.parse(b.generatedAt) - Date.parse(a.generatedAt))[0] ?? null;
+      },
+      write: data => writeJson(serenityPath, data),
+    });
+  } catch (error) {
+    console.warn('[Serenity 暫時無法更新]', getErrorSummary(error));
+  }
+
   await writeJson(path.join(資料目錄, 'manifest.json'), manifest);
 
   if (failures.length) {
@@ -7264,7 +7277,9 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  });
+}

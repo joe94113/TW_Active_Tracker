@@ -4,75 +4,326 @@
   "fullName": "主動復華未來50主動式交易所交易基金",
   "provider": "fh",
   "providerLabel": "復華投信",
-  "sourceName": "復華投信 ETF 官方持股資料",
+  "sourceName": "復華投信基金資產表（持股僅含股票，期貨另列）",
   "sourceUrl": "https://www.fhtrust.com.tw/ETF/etf_detail/ETF23",
   "trackingStatus": "已串接",
-  "disclosureDate": "2026-05-19",
-  "aum": null,
-  "nav": null,
-  "units": null,
-  "holdingsCount": 10,
+  "disclosureDate": "2026-12-29",
+  "aum": 52302287306,
+  "nav": 11.41,
+  "units": 4584916000,
+  "holdingsCount": 50,
   "holdings": [
     {
       "code": "2330",
-      "name": "台積電",
-      "shares": 3650000,
-      "weight": 17.733
-    },
-    {
-      "code": "8299",
-      "name": "群聯",
-      "shares": 1360000,
-      "weight": 8.068
+      "name": "台灣積體",
+      "shares": 4000000,
+      "weight": 16.366
     },
     {
       "code": "2383",
-      "name": "台光電",
-      "shares": 765000,
-      "weight": 7.541
-    },
-    {
-      "code": "3037",
-      "name": "欣興",
-      "shares": 3200000,
-      "weight": 5.664
-    },
-    {
-      "code": "2327",
-      "name": "國巨*",
-      "shares": 4900000,
-      "weight": 5.325
-    },
-    {
-      "code": "2408",
-      "name": "南亞科",
-      "shares": 7100000,
-      "weight": 4.697
-    },
-    {
-      "code": "2345",
-      "name": "智邦",
-      "shares": 800000,
-      "weight": 4.329
-    },
-    {
-      "code": "2308",
-      "name": "台達電",
-      "shares": 900000,
-      "weight": 3.943
+      "name": "台光電子",
+      "shares": 1450000,
+      "weight": 9.606
     },
     {
       "code": "2454",
-      "name": "聯發科",
-      "shares": 500000,
-      "weight": 3.687
+      "name": "聯發科技",
+      "shares": 1250000,
+      "weight": 8.783
     },
     {
       "code": "3017",
-      "name": "奇鋐",
-      "shares": 700000,
-      "weight": 3.659
+      "name": "奇鋐科技",
+      "shares": 1800000,
+      "weight": 8.638
+    },
+    {
+      "code": "2059",
+      "name": "川湖科技",
+      "shares": 550000,
+      "weight": 6.788
+    },
+    {
+      "code": "3037",
+      "name": "欣興電子",
+      "shares": 5800000,
+      "weight": 6.742
+    },
+    {
+      "code": "1303",
+      "name": "南亞塑膠",
+      "shares": 15000000,
+      "weight": 5.449
+    },
+    {
+      "code": "3653",
+      "name": "健策精密",
+      "shares": 480000,
+      "weight": 5.061
+    },
+    {
+      "code": "3711",
+      "name": "日月光投",
+      "shares": 4800000,
+      "weight": 4.772
+    },
+    {
+      "code": "2345",
+      "name": "智邦科技",
+      "shares": 1450000,
+      "weight": 4.741
+    },
+    {
+      "code": "3189",
+      "name": "景碩科技",
+      "shares": 5000000,
+      "weight": 3.743
+    },
+    {
+      "code": "5274",
+      "name": "信驊科技",
+      "shares": 175500,
+      "weight": 3.354
+    },
+    {
+      "code": "3529",
+      "name": "力旺電子",
+      "shares": 410000,
+      "weight": 3.124
+    },
+    {
+      "code": "6223",
+      "name": "旺矽科技",
+      "shares": 500000,
+      "weight": 2.992
+    },
+    {
+      "code": "8046",
+      "name": "南亞電路",
+      "shares": 2900000,
+      "weight": 2.764
+    },
+    {
+      "code": "2313",
+      "name": "華通電腦",
+      "shares": 6000000,
+      "weight": 2.18
+    },
+    {
+      "code": "2395",
+      "name": "研華股份",
+      "shares": 650000,
+      "weight": 1.041
+    },
+    {
+      "code": "2603",
+      "name": "長榮海運",
+      "shares": 600000,
+      "weight": 0.299
+    },
+    {
+      "code": "3293",
+      "name": "鈊象電子",
+      "shares": 190000,
+      "weight": 0.297
+    },
+    {
+      "code": "2404",
+      "name": "漢唐集成",
+      "shares": 150000,
+      "weight": 0.271
+    },
+    {
+      "code": "2618",
+      "name": "長榮航空",
+      "shares": 3000000,
+      "weight": 0.264
+    },
+    {
+      "code": "3044",
+      "name": "健鼎科技",
+      "shares": 250000,
+      "weight": 0.239
+    },
+    {
+      "code": "1477",
+      "name": "聚陽實業",
+      "shares": 400000,
+      "weight": 0.216
+    },
+    {
+      "code": "1476",
+      "name": "儒鴻企業",
+      "shares": 270000,
+      "weight": 0.194
+    },
+    {
+      "code": "2542",
+      "name": "興富發建",
+      "shares": 2500000,
+      "weight": 0.18
+    },
+    {
+      "code": "6669",
+      "name": "緯穎科技",
+      "shares": 1000,
+      "weight": 0.003
+    },
+    {
+      "code": "6446",
+      "name": "藥華醫藥",
+      "shares": 1000,
+      "weight": 0.003
+    },
+    {
+      "code": "2881",
+      "name": "富邦金融",
+      "shares": 9000,
+      "weight": 0.002
+    },
+    {
+      "code": "2882",
+      "name": "國泰金融",
+      "shares": 9000,
+      "weight": 0.002
+    },
+    {
+      "code": "5347",
+      "name": "世界先進",
+      "shares": 8000,
+      "weight": 0.002
+    },
+    {
+      "code": "3231",
+      "name": "緯創資通",
+      "shares": 7000,
+      "weight": 0.002
+    },
+    {
+      "code": "2317",
+      "name": "鴻海精密",
+      "shares": 5000,
+      "weight": 0.002
+    },
+    {
+      "code": "2382",
+      "name": "廣達電腦",
+      "shares": 4000,
+      "weight": 0.002
+    },
+    {
+      "code": "2308",
+      "name": "台達電子",
+      "shares": 1000,
+      "weight": 0.002
+    },
+    {
+      "code": "2885",
+      "name": "元大金融",
+      "shares": 9360,
+      "weight": 0.001
+    },
+    {
+      "code": "2855",
+      "name": "統一綜合",
+      "shares": 9000,
+      "weight": 0.001
+    },
+    {
+      "code": "2880",
+      "name": "華南金融",
+      "shares": 8090,
+      "weight": 0.001
+    },
+    {
+      "code": "2408",
+      "name": "南亞科技",
+      "shares": 1000,
+      "weight": 0.001
+    },
+    {
+      "code": "2887",
+      "name": "台新新光",
+      "shares": 8000,
+      "weight": 0
+    },
+    {
+      "code": "2474",
+      "name": "可成科技",
+      "shares": 1000,
+      "weight": 0
+    },
+    {
+      "code": "2412",
+      "name": "中華電信",
+      "shares": 1000,
+      "weight": 0
+    },
+    {
+      "code": "2912",
+      "name": "統一超商",
+      "shares": 1000,
+      "weight": 0
+    },
+    {
+      "code": "3005",
+      "name": "神基控股",
+      "shares": 1000,
+      "weight": 0
+    },
+    {
+      "code": "2615",
+      "name": "萬海航運",
+      "shares": 1000,
+      "weight": 0
+    },
+    {
+      "code": "3045",
+      "name": "台灣大哥",
+      "shares": 1000,
+      "weight": 0
+    },
+    {
+      "code": "2609",
+      "name": "陽明海運",
+      "shares": 1000,
+      "weight": 0
+    },
+    {
+      "code": "1216",
+      "name": "統一企業",
+      "shares": 1000,
+      "weight": 0
+    },
+    {
+      "code": "4904",
+      "name": "遠傳電信",
+      "shares": 1000,
+      "weight": 0
+    },
+    {
+      "code": "2610",
+      "name": "中華航空",
+      "shares": 1000,
+      "weight": 0
+    },
+    {
+      "code": "2890",
+      "name": "永豐金融",
+      "shares": 311,
+      "weight": 0
     }
   ],
-  "fetchedAt": "2026-05-19T16:09:57.225Z"
+  "fetchedAt": "2026-12-31T02:54:02.959Z",
+  "retrievalTransport": "fh-assets-xlsx",
+  "workbookUrl": "https://www.fhtrust.com.tw/api/assetsExcel/ETF23/20261229",
+  "derivatives": [
+    {
+      "type": "期貨",
+      "code": "WTX202701",
+      "name": "116/01台股期貨",
+      "contracts": 150,
+      "weight": 2.24
+    }
+  ]
 }

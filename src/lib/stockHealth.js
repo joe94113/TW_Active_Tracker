@@ -48,11 +48,14 @@ function getSignalConfidence(source = {}) {
   return toNumber(source?.signalConfidence);
 }
 
-function getMarginSurge(source = {}) {
+// TWSE and TPEx report common-stock margin changes in lots (張).
+const MARGIN_SURGE_LOTS = 800;
+
+export function getMarginSurge(source = {}) {
   return Boolean(
     source?.hasMarginSurge ||
       (toNumber(source?.marginUsage) !== null && toNumber(source?.marginUsage) >= 40) ||
-      (toNumber(source?.marginChange) !== null && toNumber(source?.marginChange) >= 800000),
+      (toNumber(source?.marginChange) !== null && toNumber(source?.marginChange) >= MARGIN_SURGE_LOTS),
   );
 }
 
@@ -84,7 +87,7 @@ function buildSummaryOverheatWarningsInternal(stock = {}) {
   const pePercentile = getIndustryPePercentile(stock);
   const peRatio = toNumber(stock.peRatio);
   const activeEtfCount = toNumber(stock.activeEtfCount);
-  const foreignTargetPremium = toNumber(stock.foreignTargetPricePremium ?? stock.premiumToTarget);
+  const foreignTargetPremium = toNumber(stock.foreignTargetPricePremium ?? stock.premiumToTarget ?? undefined);
   const { isVeryLow, isLow } = getLiquidityState(stock);
   const marginSurge = getMarginSurge(stock);
 
@@ -285,7 +288,7 @@ export function buildOverheatWarnings(detail, options = {}) {
   const dayChangePercent = toNumber(latestSummary.changePercent);
   const marginUsage = toNumber(margin.marginUsage);
   const marginChange = toNumber(margin.marginChange);
-  const targetPremium = toNumber(foreignTargetPrice.premiumToClose);
+  const targetPremium = toNumber(foreignTargetPrice.premiumToClose ?? undefined);
   const downSignals = (detail?.technicalSignals ?? []).filter((item) => item?.tone === 'down');
   const { isUnderDisposition, hasAttention, hasChangedTrading } = extractDispositionRisk(reminders);
   const warnings = [];
@@ -362,13 +365,13 @@ export function buildOverheatWarnings(detail, options = {}) {
     });
   }
 
-  if (marginChange !== null && marginChange >= 800000) {
+  if (marginChange !== null && marginChange >= MARGIN_SURGE_LOTS) {
     warnings.push({
       key: 'margin-surge',
       title: '融資單日暴增',
       badgeLabel: '槓桿擁擠',
       tone: 'warning',
-      note: `融資單日增加約 ${(marginChange / 1000).toFixed(0)} 張，代表短線槓桿資金明顯進場。`,
+      note: `融資單日增加 ${marginChange.toLocaleString('zh-TW')} 張，代表短線槓桿資金明顯進場。`,
       detail: '如果股價只是被槓桿推高而不是穩定放量，隔日追價容易遇到大震盪。',
     });
   }
@@ -438,12 +441,12 @@ export function buildStockHealthScore(detail, options = {}) {
   const foreign5Day = toNumber(institutional.foreign5Day);
   const investmentTrust5Day = toNumber(institutional.investmentTrust5Day);
   const total5Day = toNumber(institutional.total5Day);
-  const marginChange = toNumber(detail?.融資融券?.marginChange);
+  const marginChange = toNumber(detail?.融資融券?.marginChange ?? undefined);
   const activeEtfCount = toNumber(activeEtfExposure.count);
   const rank20Day = toNumber(industryComparison.rank20Day);
   const peerCount = toNumber(industryComparison.peerCount);
   const industryAverageReturn20 = toNumber(industryComparison.averageReturn20);
-  const targetPremium = toNumber(foreignTargetPrice.premiumToClose);
+  const targetPremium = toNumber(foreignTargetPrice.premiumToClose ?? undefined);
   const { isUnderDisposition, hasAttention, hasChangedTrading } = extractDispositionRisk(reminders);
   const warningCount = buildOverheatWarnings(detail, options).length;
   const marginSurge = getMarginSurge({

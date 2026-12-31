@@ -26,7 +26,7 @@ import { useLiveMarketOverview } from '../composables/useLiveMarketOverview';
 import { useSeoMeta } from '../composables/useSeoMeta';
 import { getDataFreshnessStatus } from '../lib/dataFreshness';
 import { hasFiniteNumber, hasText, toFiniteNumber, uniqueBy } from '../lib/dataAvailability';
-import { formatAmount, formatDate, formatNumber, formatPercent, formatPriceDelta } from '../lib/formatters';
+import { formatLots, formatDate, formatNumber, formatPercent, formatPriceDelta } from '../lib/formatters';
 import { buildTaiwanMarketBias } from '../lib/taiwanMarketBias';
 
 const MARKET_CARD_DEFINITIONS = [
@@ -128,7 +128,7 @@ const signalCards = computed(() => {
       key: 'foreign',
       label: '外資買賣超',
       icon: UsersIcon,
-      value: formatAmount(value),
+      value: formatLots(value),
       change: value,
       date: latestForeignFlow.value.日期,
       note: value > 0 ? '資金面有支持' : value < 0 ? '資金面有壓力' : '資金面持平',

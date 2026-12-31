@@ -6,7 +6,7 @@ export function getEtfAvailabilityLabel(item) {
   const availability = getEtfDetailAvailability(item);
 
   if (availability === 'full') {
-    return '完整資料';
+    return item?.stale ? '沿用上次資料' : '持股與行情';
   }
 
   if (availability === 'market') {
@@ -20,7 +20,7 @@ export function getEtfAvailabilityNote(item) {
   const availability = getEtfDetailAvailability(item);
 
   if (availability === 'full') {
-    return '最新成分、異動與行情都已整理。';
+    return item?.stale ? '本次未能取得新持股，請留意上方揭露日期。' : '持股異動以兩次收錄的揭露日計算。';
   }
 
   if (availability === 'market') {

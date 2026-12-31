@@ -1,357 +1,399 @@
 {
   "code": "00986A",
   "name": "主動台新龍頭成長",
-  "fromDisclosureDate": "2026-05-20",
-  "toDisclosureDate": "2026-06-15",
+  "fromDisclosureDate": "2026-12-07",
+  "toDisclosureDate": "2026-12-31",
   "comparisonReady": true,
   "added": [
     {
-      "code": "LLY US",
-      "name": "禮來公司",
+      "code": "SPCX US",
+      "name": "太空探索科技公司",
+      "currentShares": 2000,
+      "currentWeight": 2.2223,
+      "sharesDelta": 2000,
+      "weightDelta": 2.2223
+    },
+    {
+      "code": "ANT US",
+      "name": "Anthropic PBC",
+      "currentShares": 1000,
+      "currentWeight": 1.0812,
+      "sharesDelta": 1000,
+      "weightDelta": 1.0812
+    },
+    {
+      "code": "NTSK US",
+      "name": "Netskope Inc",
+      "currentShares": 2500,
+      "currentWeight": 0.746,
+      "sharesDelta": 2500,
+      "weightDelta": 0.746
+    },
+    {
+      "code": "COHR US",
+      "name": "連貫公司",
+      "currentShares": 322,
+      "currentWeight": 0.5748,
+      "sharesDelta": 322,
+      "weightDelta": 0.5748
+    },
+    {
+      "code": "JAZZ US",
+      "name": "爵士製藥公眾有限公司",
       "currentShares": 300,
-      "currentWeight": 1.7264,
+      "currentWeight": 0.5153,
       "sharesDelta": 300,
-      "weightDelta": 1.7264
+      "weightDelta": 0.5153
     },
     {
-      "code": "6981 JT",
-      "name": "村田製作所有限公司",
-      "currentShares": 3800,
-      "currentWeight": 1.052,
-      "sharesDelta": 3800,
-      "weightDelta": 1.052
+      "code": "ALV GY",
+      "name": "安聯集團",
+      "currentShares": 132,
+      "currentWeight": 0.4916,
+      "sharesDelta": 132,
+      "weightDelta": 0.4916
     },
     {
-      "code": "TSLA US",
-      "name": "特斯拉公司",
-      "currentShares": 500,
-      "currentWeight": 0.9893,
-      "sharesDelta": 500,
-      "weightDelta": 0.9893
+      "code": "STX US",
+      "name": "希捷科技控股公開有限公司",
+      "currentShares": 113,
+      "currentWeight": 0.4898,
+      "sharesDelta": 113,
+      "weightDelta": 0.4898
     },
     {
-      "code": "6506 JT",
-      "name": "安川電機公司",
-      "currentShares": 4000,
-      "currentWeight": 0.7429,
-      "sharesDelta": 4000,
-      "weightDelta": 0.7429
-    },
-    {
-      "code": "SNOW US",
-      "name": "Snowflake公司",
-      "currentShares": 400,
-      "currentWeight": 0.4766,
-      "sharesDelta": 400,
-      "weightDelta": 0.4766
+      "code": "WELL US",
+      "name": "Welltower Inc",
+      "currentShares": 252,
+      "currentWeight": 0.4768,
+      "sharesDelta": 252,
+      "weightDelta": 0.4768
     }
   ],
   "removed": [
     {
-      "code": "TER US",
-      "name": "泰瑞達公司",
-      "previousShares": 1500,
-      "previousWeight": 2.4486,
-      "sharesDelta": -1500,
-      "weightDelta": -2.4486
-    },
-    {
-      "code": "6501 JT",
-      "name": "日立製作所有限公司",
-      "previousShares": 7000,
-      "previousWeight": 1.077,
-      "sharesDelta": -7000,
-      "weightDelta": -1.077
-    },
-    {
-      "code": "VRTX US",
-      "name": "福泰製藥公司",
-      "previousShares": 450,
-      "previousWeight": 0.9989,
-      "sharesDelta": -450,
-      "weightDelta": -0.9989
-    }
-  ],
-  "increased": [
-    {
-      "code": "GS US",
-      "name": "高盛集團",
-      "previousShares": 200,
-      "currentShares": 530,
-      "previousWeight": 0.9624,
-      "currentWeight": 2.7208,
-      "sharesDelta": 330,
-      "weightDelta": 1.7584
-    },
-    {
-      "code": "SNDK US",
-      "name": "晟碟公司（德拉瓦州）",
-      "previousShares": 70,
-      "currentShares": 220,
-      "previousWeight": 0.4744,
-      "currentWeight": 2.0518,
-      "sharesDelta": 150,
-      "weightDelta": 1.5774000000000001
-    },
-    {
-      "code": "AMD US",
-      "name": "超微半導體公司",
-      "previousShares": 400,
-      "currentShares": 850,
-      "previousWeight": 0.8562,
-      "currentWeight": 2.058,
-      "sharesDelta": 450,
-      "weightDelta": 1.2018
-    },
-    {
-      "code": "LRCX US",
-      "name": "科林研發股份有限公司",
-      "previousShares": 2021,
-      "currentShares": 2021,
-      "previousWeight": 2.8563,
-      "currentWeight": 3.6317,
-      "sharesDelta": 0,
-      "weightDelta": 0.7753999999999999
-    },
-    {
-      "code": "4062 JT",
-      "name": "Ibiden Co Ltd",
+      "code": "NVDA US",
+      "name": "輝達",
       "previousShares": 2000,
-      "currentShares": 3000,
-      "previousWeight": 1.0006,
-      "currentWeight": 1.6866,
-      "sharesDelta": 1000,
-      "weightDelta": 0.6860000000000002
+      "previousWeight": 2.1001,
+      "sharesDelta": -2000,
+      "weightDelta": -2.1001
+    },
+    {
+      "code": "ASML NA",
+      "name": "艾司摩爾控股公司",
+      "previousShares": 200,
+      "previousWeight": 1.9079,
+      "sharesDelta": -200,
+      "weightDelta": -1.9079
+    },
+    {
+      "code": "GLEN LN",
+      "name": "嘉能可公司",
+      "previousShares": 40000,
+      "previousWeight": 1.7616,
+      "sharesDelta": -40000,
+      "weightDelta": -1.7616
     },
     {
       "code": "IFX GY",
       "name": "英飛凌科技股份有限公司",
-      "previousShares": 8000,
-      "currentShares": 8000,
-      "previousWeight": 3.1394,
-      "currentWeight": 3.5271,
-      "sharesDelta": 0,
-      "weightDelta": 0.3876999999999997
+      "previousShares": 2500,
+      "previousWeight": 0.9031,
+      "sharesDelta": -2500,
+      "weightDelta": -0.9031
+    }
+  ],
+  "increased": [
+    {
+      "code": "META US",
+      "name": "Meta平台公司",
+      "previousShares": 141,
+      "currentShares": 550,
+      "previousWeight": 0.617,
+      "currentWeight": 2.8561,
+      "sharesDelta": 409,
+      "weightDelta": 2.2391
     },
     {
-      "code": "CRWD US",
-      "name": "Crowdstrike控股公司",
-      "previousShares": 938,
-      "currentShares": 938,
-      "previousWeight": 2.9514,
-      "currentWeight": 3.2153,
+      "code": "PLTR US",
+      "name": "帕蘭提爾科技公司",
+      "previousShares": 2000,
+      "currentShares": 2300,
+      "previousWeight": 2.5352,
+      "currentWeight": 3.4493,
+      "sharesDelta": 300,
+      "weightDelta": 0.9140999999999999
+    },
+    {
+      "code": "ANET US",
+      "name": "Arista網路公司",
+      "previousShares": 1100,
+      "currentShares": 1450,
+      "previousWeight": 1.543,
+      "currentWeight": 2.4268,
+      "sharesDelta": 350,
+      "weightDelta": 0.8838000000000001
+    },
+    {
+      "code": "AVGO US",
+      "name": "博通公司",
+      "previousShares": 1800,
+      "currentShares": 1800,
+      "previousWeight": 4.3191,
+      "currentWeight": 5.1519,
       "sharesDelta": 0,
-      "weightDelta": 0.2639
+      "weightDelta": 0.8328000000000007
+    },
+    {
+      "code": "TSLA US",
+      "name": "特斯拉公司",
+      "previousShares": 214,
+      "currentShares": 500,
+      "previousWeight": 0.6339,
+      "currentWeight": 1.3817,
+      "sharesDelta": 286,
+      "weightDelta": 0.7477999999999999
+    },
+    {
+      "code": "AMZN US",
+      "name": "AMAZON. COM INC",
+      "previousShares": 2800,
+      "currentShares": 2800,
+      "previousWeight": 5.053,
+      "currentWeight": 5.5173,
+      "sharesDelta": 0,
+      "weightDelta": 0.4642999999999997
+    },
+    {
+      "code": "RBRK US",
+      "name": "Rubrik Inc",
+      "previousShares": 1300,
+      "currentShares": 1400,
+      "previousWeight": 1.0765,
+      "currentWeight": 1.5044,
+      "sharesDelta": 100,
+      "weightDelta": 0.42789999999999995
     },
     {
       "code": "NET US",
       "name": "Cloudflare公司",
       "previousShares": 1200,
       "currentShares": 1200,
-      "previousWeight": 1.231,
-      "currentWeight": 1.3529,
+      "previousWeight": 3.1269,
+      "currentWeight": 3.4308,
       "sharesDelta": 0,
-      "weightDelta": 0.1218999999999999
+      "weightDelta": 0.30390000000000006
     },
     {
-      "code": "CAT US",
-      "name": "Caterpillar Inc",
+      "code": "SNOW US",
+      "name": "Snowflake公司",
+      "previousShares": 1100,
+      "currentShares": 1100,
+      "previousWeight": 2.1756,
+      "currentWeight": 2.4019,
+      "sharesDelta": 0,
+      "weightDelta": 0.22629999999999972
+    },
+    {
+      "code": "P US",
+      "name": "愛惠浦公司",
+      "previousShares": 583,
+      "currentShares": 700,
+      "previousWeight": 0.4851,
+      "currentWeight": 0.6828,
+      "sharesDelta": 117,
+      "weightDelta": 0.1977
+    },
+    {
+      "code": "CRDO US",
+      "name": "Credo Technology Group Holding",
+      "previousShares": 331,
+      "currentShares": 600,
+      "previousWeight": 0.2621,
+      "currentWeight": 0.3863,
+      "sharesDelta": 269,
+      "weightDelta": 0.12419999999999998
+    },
+    {
+      "code": "MA US",
+      "name": "萬事達卡",
       "previousShares": 350,
       "currentShares": 350,
-      "previousWeight": 1.5375,
-      "currentWeight": 1.5573,
+      "previousWeight": 1.6276,
+      "currentWeight": 1.7196,
       "sharesDelta": 0,
-      "weightDelta": 0.019799999999999818
+      "weightDelta": 0.09200000000000008
     },
     {
-      "code": "8306 JT",
-      "name": "三菱UFJ金融集團公司",
-      "previousShares": 12000,
-      "currentShares": 12000,
-      "previousWeight": 1.1501,
-      "currentWeight": 1.1637,
+      "code": "GOOGL US",
+      "name": "Alphabet 公司",
+      "previousShares": 3000,
+      "currentShares": 3000,
+      "previousWeight": 6.1029,
+      "currentWeight": 6.1608,
       "sharesDelta": 0,
-      "weightDelta": 0.013600000000000056
+      "weightDelta": 0.05790000000000006
+    },
+    {
+      "code": "SU FP",
+      "name": "施奈德電機公司",
+      "previousShares": 900,
+      "currentShares": 900,
+      "previousWeight": 1.6161,
+      "currentWeight": 1.6465,
+      "sharesDelta": 0,
+      "weightDelta": 0.030399999999999983
+    },
+    {
+      "code": "AMD US",
+      "name": "超微半導體公司",
+      "previousShares": 1400,
+      "currentShares": 1400,
+      "previousWeight": 4.7882,
+      "currentWeight": 4.8022,
+      "sharesDelta": 0,
+      "weightDelta": 0.014000000000000234
+    },
+    {
+      "code": "LLY US",
+      "name": "禮來公司",
+      "previousShares": 450,
+      "currentShares": 450,
+      "previousWeight": 4.365,
+      "currentWeight": 4.3703,
+      "sharesDelta": 0,
+      "weightDelta": 0.005300000000000082
+    }
+  ],
+  "decreased": [
+    {
+      "code": "MU US",
+      "name": "美光科技公司",
+      "previousShares": 800,
+      "currentShares": 200,
+      "previousWeight": 4.2462,
+      "currentWeight": 1.0246,
+      "sharesDelta": -600,
+      "weightDelta": -3.2216
+    },
+    {
+      "code": "LITE US",
+      "name": "魯門特姆控股公司",
+      "previousShares": 780,
+      "currentShares": 300,
+      "previousWeight": 3.3325,
+      "currentWeight": 1.3526,
+      "sharesDelta": -480,
+      "weightDelta": -1.9799
+    },
+    {
+      "code": "AAPL US",
+      "name": "蘋果公司",
+      "previousShares": 1250,
+      "currentShares": 800,
+      "previousWeight": 3.0235,
+      "currentWeight": 1.9757,
+      "sharesDelta": -450,
+      "weightDelta": -1.0477999999999998
+    },
+    {
+      "code": "JPM US",
+      "name": "摩根大通銀行",
+      "previousShares": 1100,
+      "currentShares": 800,
+      "previousWeight": 2.4617,
+      "currentWeight": 1.7904,
+      "sharesDelta": -300,
+      "weightDelta": -0.6713
+    },
+    {
+      "code": "2330",
+      "name": "台積電",
+      "previousShares": 18000,
+      "currentShares": 18000,
+      "previousWeight": 8.8177,
+      "currentWeight": 8.3881,
+      "sharesDelta": 0,
+      "weightDelta": -0.42960000000000065
+    },
+    {
+      "code": "MSFT US",
+      "name": "Microsoft Corp",
+      "previousShares": 1600,
+      "currentShares": 1500,
+      "previousWeight": 5.212,
+      "currentWeight": 4.9822,
+      "sharesDelta": -100,
+      "weightDelta": -0.2298
+    },
+    {
+      "code": "BE US",
+      "name": "布魯姆能源公司",
+      "previousShares": 2000,
+      "currentShares": 2000,
+      "previousWeight": 3.1686,
+      "currentWeight": 2.9991,
+      "sharesDelta": 0,
+      "weightDelta": -0.1695000000000002
+    },
+    {
+      "code": "SKHY US",
+      "name": "愛思開海力士公司",
+      "previousShares": 1200,
+      "currentShares": 1200,
+      "previousWeight": 1.1751,
+      "currentWeight": 1.0125,
+      "sharesDelta": 0,
+      "weightDelta": -0.16260000000000008
+    },
+    {
+      "code": "2454",
+      "name": "聯發科",
+      "previousShares": 2000,
+      "currentShares": 2000,
+      "previousWeight": 1.6907,
+      "currentWeight": 1.6005,
+      "sharesDelta": 0,
+      "weightDelta": -0.09020000000000006
     },
     {
       "code": "ETN US",
       "name": "伊頓公開有限公司",
       "previousShares": 1000,
       "currentShares": 1000,
-      "previousWeight": 1.9416,
-      "currentWeight": 1.9512,
+      "previousWeight": 2.4827,
+      "currentWeight": 2.396,
       "sharesDelta": 0,
-      "weightDelta": 0.009600000000000053
-    },
-    {
-      "code": "HWM US",
-      "name": "Howmet航太公司",
-      "previousShares": 1700,
-      "currentShares": 1700,
-      "previousWeight": 2.2213,
-      "currentWeight": 2.2297,
-      "sharesDelta": 0,
-      "weightDelta": 0.008399999999999963
-    }
-  ],
-  "decreased": [
-    {
-      "code": "LITE US",
-      "name": "魯門特姆控股公司",
-      "previousShares": 1300,
-      "currentShares": 900,
-      "previousWeight": 5.8496,
-      "currentWeight": 3.9687,
-      "sharesDelta": -400,
-      "weightDelta": -1.8808999999999996
-    },
-    {
-      "code": "NVDA US",
-      "name": "輝達",
-      "previousShares": 7000,
-      "currentShares": 6500,
-      "previousWeight": 7.9127,
-      "currentWeight": 6.6009,
-      "sharesDelta": -500,
-      "weightDelta": -1.3117999999999999
-    },
-    {
-      "code": "GOOGL US",
-      "name": "Alphabet 公司",
-      "previousShares": 4500,
-      "currentShares": 4500,
-      "previousWeight": 9.0821,
-      "currentWeight": 7.9805,
-      "sharesDelta": 0,
-      "weightDelta": -1.1016000000000004
+      "weightDelta": -0.0867
     },
     {
       "code": "GEV US",
       "name": "奇異維諾瓦公司",
-      "previousShares": 750,
-      "currentShares": 650,
-      "previousWeight": 3.8601,
-      "currentWeight": 2.9217,
-      "sharesDelta": -100,
-      "weightDelta": -0.9384000000000001
-    },
-    {
-      "code": "AVGO US",
-      "name": "博通公司",
-      "previousShares": 3900,
-      "currentShares": 3900,
-      "previousWeight": 8.3425,
-      "currentWeight": 7.4538,
+      "previousShares": 200,
+      "currentShares": 200,
+      "previousWeight": 1.1735,
+      "currentWeight": 1.164,
       "sharesDelta": 0,
-      "weightDelta": -0.8886999999999992
+      "weightDelta": -0.009500000000000064
     },
     {
-      "code": "AMZN US",
-      "name": "AMAZON. COM INC",
+      "code": "CRWD US",
+      "name": "Crowdstrike控股公司",
       "previousShares": 3000,
       "currentShares": 3000,
-      "previousWeight": 4.04,
-      "currentWeight": 3.5914,
+      "previousWeight": 5.6826,
+      "currentWeight": 5.6771,
       "sharesDelta": 0,
-      "weightDelta": -0.4485999999999999
-    },
-    {
-      "code": "ENR GY",
-      "name": "Siemens Energy AG",
-      "previousShares": 2200,
-      "currentShares": 2200,
-      "previousWeight": 2.2114,
-      "currentWeight": 1.8503,
-      "sharesDelta": 0,
-      "weightDelta": -0.36109999999999975
-    },
-    {
-      "code": "WMT UN",
-      "name": "沃爾瑪公司",
-      "previousShares": 3400,
-      "currentShares": 3400,
-      "previousWeight": 2.306,
-      "currentWeight": 2.0307,
-      "sharesDelta": 0,
-      "weightDelta": -0.2753000000000001
-    },
-    {
-      "code": "MU US",
-      "name": "美光科技公司",
-      "previousShares": 2200,
-      "currentShares": 1600,
-      "previousWeight": 7.6236,
-      "currentWeight": 7.8983,
-      "sharesDelta": -600,
-      "weightDelta": 0.27470000000000017
-    },
-    {
-      "code": "MSFT US",
-      "name": "Microsoft Corp",
-      "previousShares": 1000,
-      "currentShares": 1000,
-      "previousWeight": 2.1535,
-      "currentWeight": 1.9349,
-      "sharesDelta": 0,
-      "weightDelta": -0.21860000000000013
-    },
-    {
-      "code": "2330",
-      "name": "台積電",
-      "previousShares": 22000,
-      "currentShares": 22000,
-      "previousWeight": 7.9388,
-      "currentWeight": 7.7491,
-      "sharesDelta": 0,
-      "weightDelta": -0.1896999999999993
-    },
-    {
-      "code": "BWXT US",
-      "name": "BWX科技股份有限公司",
-      "previousShares": 1100,
-      "currentShares": 1100,
-      "previousWeight": 1.1294,
-      "currentWeight": 1.0615,
-      "sharesDelta": 0,
-      "weightDelta": -0.06789999999999985
-    },
-    {
-      "code": "COHR US",
-      "name": "連貫公司",
-      "previousShares": 1300,
-      "currentShares": 1300,
-      "previousWeight": 2.3983,
-      "currentWeight": 2.3429,
-      "sharesDelta": 0,
-      "weightDelta": -0.05539999999999967
-    },
-    {
-      "code": "GLEN LN",
-      "name": "嘉能可公司",
-      "previousShares": 40000,
-      "currentShares": 40000,
-      "previousWeight": 1.5582,
-      "currentWeight": 1.5231,
-      "sharesDelta": 0,
-      "weightDelta": -0.03510000000000013
-    },
-    {
-      "code": "SU FP",
-      "name": "施奈德電機公司",
-      "previousShares": 950,
-      "currentShares": 950,
-      "previousWeight": 1.4667,
-      "currentWeight": 1.4365,
-      "sharesDelta": 0,
-      "weightDelta": -0.030199999999999783
+      "weightDelta": -0.005499999999999616
     }
   ],
   "summary": {
     "comparisonReady": true,
-    "addedCount": 5,
-    "removedCount": 3,
-    "increasedCount": 12,
-    "decreasedCount": 15,
-    "totalChangeCount": 35
+    "addedCount": 8,
+    "removedCount": 4,
+    "increasedCount": 16,
+    "decreasedCount": 12,
+    "totalChangeCount": 40
   }
 }

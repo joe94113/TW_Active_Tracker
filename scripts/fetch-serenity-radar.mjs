@@ -1,6 +1,8 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import vm from 'node:vm';
+import { pathToFileURL } from 'node:url';
+import { acceptSerenity, usableSerenity } from './lib/serenity-refresh.mjs';
 
 const ROOT_DIR = process.cwd();
 const OUTPUT_PATH = path.join(ROOT_DIR, 'public', 'data', 'influencers', 'serenity', 'summary.json');
@@ -114,6 +116,7 @@ function formatDate(value) {
 }
 
 function toFiniteNumber(value) {
+  if (value == null || String(value).trim() === '') return null;
   const number = Number(value);
   return Number.isFinite(number) ? number : null;
 }
@@ -184,8 +187,9 @@ function createErrorPayload(status, error) {
   };
 }
 
-async function fetchText(url, accept = 'text/html,application/json;q=0.9,*/*;q=0.8') {
+async function fetchText(url, signal, accept = 'text/html,application/json;q=0.9,*/*;q=0.8') {
   const response = await fetch(url, {
+    signal,
     headers: {
       accept,
       'user-agent': 'TW-Active-Tracker/1.0 (+https://joe94113.github.io/TW_Active_Tracker/)',
@@ -199,12 +203,12 @@ async function fetchText(url, accept = 'text/html,application/json;q=0.9,*/*;q=0
   return response.text();
 }
 
-async function fetchJson(url) {
-  return JSON.parse(await fetchText(url, 'application/json,text/plain;q=0.9,*/*;q=0.8'));
+async function fetchJson(url, signal) {
+  return JSON.parse(await fetchText(url, signal, 'application/json,text/plain;q=0.9,*/*;q=0.8'));
 }
 
-async function fetchTrackSerenityPerformanceRows() {
-  const html = await fetchText(TRACKSERENITY_PERFORMANCE_URL);
+async function fetchTrackSerenityPerformanceRows(signal) {
+  const html = await fetchText(TRACKSERENITY_PERFORMANCE_URL, signal);
   const match = html.match(/const\s+performanceRows\s*=\s*(\[[\s\S]*?\]);/);
 
   if (!match) {
@@ -214,7 +218,7 @@ async function fetchTrackSerenityPerformanceRows() {
   return vm.runInNewContext(`(${match[1]})`, {}, { timeout: 1000 });
 }
 
-async function fetchTrackSerenityQuotes(symbols) {
+async function fetchTrackSerenityQuotes(symbols, signal) {
   const uniqueSymbols = [
     ...new Set(
       symbols
@@ -231,22 +235,23 @@ async function fetchTrackSerenityQuotes(symbols) {
   url.searchParams.set('quoteOnly', '1');
   url.searchParams.set('symbols', uniqueSymbols.join(','));
 
-  const payload = await fetchJson(url.toString());
-  return payload?.quotes && typeof payload.quotes === 'object' ? payload.quotes : {};
+  return fetchJson(url.toString(), signal);
 }
 
 async function fetchTrackSerenityFeed() {
+  const signal = AbortSignal.timeout(15000);
   const [feed, performanceRows] = await Promise.all([
-    fetchJson(TRACKSERENITY_FEED_URL),
-    fetchTrackSerenityPerformanceRows().catch(() => []),
+    fetchJson(TRACKSERENITY_FEED_URL, signal),
+    fetchTrackSerenityPerformanceRows(signal).catch(() => []),
   ]);
   const quoteSymbols = performanceRows.map((item) => item?.symbol);
-  const quotes = await fetchTrackSerenityQuotes(quoteSymbols).catch(() => ({}));
+  const prices = await fetchTrackSerenityQuotes(quoteSymbols, signal).catch(() => null);
 
   return {
     feed,
     performanceRows,
-    quotes,
+    quotes: prices?.quotes ?? {},
+    quotesFetchedAt: prices?.updatedAt ?? null,
   };
 }
 
@@ -275,12 +280,20 @@ function classifyXApiError(error) {
 }
 
 async function writeJson(filePath, payload) {
+  const prior = await readFile(filePath, 'utf8').then(JSON.parse).catch(error => {
+    if (error.code === 'ENOENT' || error instanceof SyntaxError) return null;
+    throw error;
+  });
+  if (!acceptSerenity(payload, prior) && (usableSerenity(prior) || payload.source.status === 'ready')) {
+    throw new Error('Serenity 資料缺漏或日期倒退，保留原檔。');
+  }
   await mkdir(path.dirname(filePath), { recursive: true });
   await writeFile(filePath, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
 }
 
 async function xFetch(url) {
   const response = await fetch(url, {
+    signal: AbortSignal.timeout(15000),
     headers: {
       authorization: `Bearer ${BEARER_TOKEN}`,
       accept: 'application/json',
@@ -529,10 +542,11 @@ function buildPayload(user, posts, sourceOverrides = {}) {
   };
 }
 
-async function buildTrackSerenityPayload() {
-  const { feed, performanceRows, quotes } = await fetchTrackSerenityFeed();
-  const posts = feed?.tweets ?? [];
-  const sourceUser = feed?.sources?.find((item) => item?.username === USERNAME) ?? feed?.sources?.[0] ?? null;
+export async function buildTrackSerenityPayload(loadFeed = fetchTrackSerenityFeed) {
+  const { feed, performanceRows, quotes, quotesFetchedAt } = await loadFeed();
+  const sourceUser = feed?.sources?.find((item) => item?.username === USERNAME);
+  if (!sourceUser) throw new Error('Serenity 公開來源帳號不符');
+  const posts = (feed.tweets ?? []).filter(post => post.username === USERNAME && !post.isRetweet);
   const payload = buildPayload(
     {
       id: null,
@@ -547,11 +561,12 @@ async function buildTrackSerenityPayload() {
       performanceUrl: TRACKSERENITY_PERFORMANCE_URL,
       quoteUrl: TRACKSERENITY_QUOTES_URL,
       upstreamUpdatedAt: feed?.updatedAt ?? null,
+      quotesFetchedAt,
       trackedPerformanceRows: performanceRows.length,
       quotedPerformanceRows: Object.keys(quotes ?? {}).length,
       notes: [
         'Fallback source: TrackSerenity public feed and performance page.',
-        'Crawler checks robots.txt and uses a low-volume request pattern.',
+        'Retweets are excluded, as in the X API timeline.',
         'Stored output keeps derived summaries, ticker labels, stance labels, post IDs, and source links instead of republishing full post text.',
       ],
     },
@@ -623,7 +638,7 @@ async function main() {
   console.log(`Wrote Serenity radar: ${posts.length} posts, ${payload.timeframes.quarter.stats.mentionedStocks} symbols.`);
 }
 
-main().catch(async (error) => {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main().catch(async (error) => {
   const status = classifyXApiError(error);
 
   if (status) {

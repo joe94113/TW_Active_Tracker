@@ -1,4 +1,5 @@
 import { fetchOptionalJson, fetchRemoteJson } from './api';
+import { misTradePrice } from './misTrade.js';
 import {
   buildIndicatorRows,
   buildTechnicalSignalSummary,
@@ -307,13 +308,8 @@ function mapStockSnapshotItem(item, codeOverride = null) {
   const previousClose = normalizeNumber(item?.y);
   const volumeLots = normalizeNumber(item?.v);
   const latestTradeVolumeLots = normalizeNumber(item?.tv);
-  const lastPrice =
-    normalizeNumber(item?.z) ??
-    normalizeNumber(item?.pz) ??
-    normalizeNumber(item?.b?.split?.('_')?.[0]) ??
-    normalizeNumber(item?.a?.split?.('_')?.[0]) ??
-    normalizeNumber(item?.o) ??
-    previousClose;
+  const lastPrice = misTradePrice(item);
+  if (lastPrice === null) return null;
   const change = lastPrice !== null && previousClose !== null ? lastPrice - previousClose : null;
   const changePercent = previousClose ? (change / previousClose) * 100 : null;
 
@@ -333,7 +329,7 @@ function mapStockSnapshotItem(item, codeOverride = null) {
     volumeShares: volumeLots !== null ? volumeLots * 1000 : null,
     latestTradeVolume: latestTradeVolumeLots,
     latestTradeVolumeShares: latestTradeVolumeLots !== null ? latestTradeVolumeLots * 1000 : null,
-    averagePrice: normalizeNumber(item?.a),
+    averagePrice: null,
     updatedAt: formatUpdatedAt(marketDate, marketTime),
     marketDate,
     marketTime,
@@ -642,7 +638,8 @@ export async function fetchLiveStockSnapshots(codes, options = {}) {
         continue;
       }
 
-      snapshotMap.set(code, mapStockSnapshotItem(item, code));
+      const snapshot = mapStockSnapshotItem(item, code);
+      if (snapshot) snapshotMap.set(code, snapshot);
     }
   }
 

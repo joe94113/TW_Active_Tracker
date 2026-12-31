@@ -20,6 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
+      TZ: Asia/Taipei
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
     steps:

@@ -1,6 +1,6 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue';
-import { RouterLink } from 'vue-router';
+import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue';
+import { RouterLink, useRoute } from 'vue-router';
 import {
   ArrowRightIcon,
   ArrowTrendingDownIcon,
@@ -20,6 +20,9 @@ import { createStockRoute } from '../lib/stockRouting';
 
 const { manifest, isLoading: isGlobalLoading, errorMessage: globalError, loadGlobalData } = useGlobalData();
 const { isWatched, toggleWatch } = useTomorrowWatchCodes();
+const PotentialRadarPage = defineAsyncComponent(() => import('./PotentialRadarPage.vue'));
+const route = useRoute();
+const showPotential = computed(() => route.query.view === 'potential');
 const entryRadar = ref(null);
 const isEntryLoading = ref(false);
 const entryError = ref('');
@@ -108,7 +111,7 @@ watch(
 );
 
 useSeoMeta(computed(() => ({
-  title: '卡位雷達',
+  title: showPotential.value ? '潛力股雷達' : '卡位雷達',
   description: '找出可能提早轉強、值得先觀察的台股，並查看入選理由與風險。',
   routePath: '/entry-radar',
   keywords: ['卡位雷達', '法人先買', '量價轉強', '整理待突破', '台股觀察'],
@@ -156,6 +159,12 @@ function signalLabel(item) {
 
 <template>
   <section class="page-shell investor-page entry-redesign-page">
+    <nav class="ir-tabs radar-views" aria-label="選擇雷達">
+      <RouterLink to="/entry-radar" class="ir-tab" :class="{ 'is-active': !showPotential }" :aria-current="showPotential ? 'false' : 'page'">卡位雷達</RouterLink>
+      <RouterLink to="/entry-radar?view=potential" class="ir-tab" :class="{ 'is-active': showPotential }" :aria-current="showPotential ? 'page' : 'false'">潛力股雷達</RouterLink>
+    </nav>
+    <PotentialRadarPage v-if="showPotential" />
+    <template v-else>
     <StatusCard
       :is-loading="isGlobalLoading || isEntryLoading"
       :error-message="effectiveError"
@@ -342,10 +351,13 @@ function signalLabel(item) {
         </aside>
       </section>
     </template>
+    </template>
   </section>
 </template>
 
 <style scoped>
+.radar-views { justify-self: start; }
+.radar-views .ir-tab { display: inline-flex; align-items: center; text-decoration: none; }
 .entry-top-list,
 .entry-detail-panel,
 .entry-detail-section,

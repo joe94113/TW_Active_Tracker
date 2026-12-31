@@ -74,8 +74,8 @@ const heroCards = computed(() => [
 const boundaryCards = computed(() => [
   {
     label: '市場範圍',
-    title: '僅限美股',
-    note: '內容聚焦美股 AI 與半導體供應鏈，不和台股訊號混在一起。',
+    title: '海外市場',
+    note: '以美股為主，其他市場的報價依原幣別顯示。',
   },
   {
     label: '資料來源',
@@ -157,6 +157,7 @@ onMounted(async () => {
 
   try {
     dataset.value = await fetchOptionalJson(DATA_PATH);
+    if (!dataset.value?.timeframes?.day?.stocks?.length) activeTimeframe.value = 'week';
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : 'Serenity 觀點資料讀取失敗';
   } finally {
@@ -204,6 +205,7 @@ function formatDateTime(value) {
 }
 
 function numberOrNull(value) {
+  if (value == null || String(value).trim() === '') return null;
   const number = Number(value);
   return Number.isFinite(number) ? number : null;
 }
@@ -274,12 +276,15 @@ function performanceClass(value) {
       <section class="panel serenity-hero serenity-hero-redesign">
         <div class="hero-copy">
           <div class="serenity-scope-row">
-            <span class="serenity-market-scope">美股限定</span>
+            <span class="serenity-market-scope">海外市場</span>
             <span>AI 與半導體供應鏈</span>
           </div>
           <h1>Serenity 觀點</h1>
           <p class="page-subtitle">
             整理公開貼文中的多頭、空頭與中立觀點，並保留原文連結。
+          </p>
+          <p v-if="dataset.lastRefreshAttemptAt" class="page-subtitle">
+            {{ formatDateTime(dataset.lastRefreshAttemptAt) }} 更新未完成，沿用最近一次成功抓取的資料。
           </p>
 
           <div class="serenity-source-meta">
@@ -288,8 +293,12 @@ function performanceClass(value) {
               <strong>{{ sourceDisplayName }}</strong>
             </div>
             <div>
-              <span>本頁獨立更新</span>
+              <span>{{ dataset.source?.upstreamUpdatedAt ? '來源更新' : '本站抓取' }}（台北時間）</span>
               <strong>{{ formatDateTime(sourceUpdatedAt) }}</strong>
+            </div>
+            <div v-if="dataset.source?.upstreamUpdatedAt">
+              <span>本站抓取（台北時間）</span>
+              <strong>{{ formatDateTime(dataset.generatedAt) }}</strong>
             </div>
           </div>
 
@@ -429,9 +438,9 @@ function performanceClass(value) {
         <div class="panel-header">
           <div>
             <h2 class="panel-title">外部觀點邊界</h2>
-            <p class="panel-subtitle">把美股供應鏈觀點放在研究輔助層，不和台股主雷達訊號混在一起。</p>
+            <p class="panel-subtitle">整理公開貼文中提及的海外股票，供回查原文。</p>
           </div>
-          <span class="meta-chip">美股供應鏈</span>
+          <span class="meta-chip">海外供應鏈</span>
         </div>
 
         <div class="serenity-boundary-grid">
@@ -463,7 +472,8 @@ function performanceClass(value) {
         <div class="panel-header">
           <div>
             <h2 class="panel-title">提及後表現</h2>
-            <p class="panel-subtitle">對照 TrackSerenity 追蹤的提及價、目前價與提及後報酬率。</p>
+            <p class="panel-subtitle">比較 TrackSerenity 追蹤的提及價與最近報價。各市場的交易時段不同。</p>
+            <p v-if="dataset.source?.quotesFetchedAt" class="panel-subtitle">報價資料抓取時間（台北）{{ formatDateTime(dataset.source.quotesFetchedAt) }}</p>
           </div>
           <span class="meta-chip">
             {{ formatNumber(quotedPerformanceCount) }} / {{ formatNumber(sortedPerformanceRows.length) }} 有現價
@@ -617,6 +627,10 @@ function performanceClass(value) {
 </template>
 
 <style scoped>
+.serenity-source-meta {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+}
+
 .serenity-radar-page {
   display: grid;
   gap: 18px;

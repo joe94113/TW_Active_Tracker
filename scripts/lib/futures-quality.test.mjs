@@ -45,6 +45,19 @@ test('accepts zero net positions and ignores unrelated summary rows', () => {
   assert.deepEqual(getFuturesInstitutionIssues(candidate), []);
 });
 
+test('rejects duplicate identities and inconsistent or partial long and short counts', () => {
+  const candidate = contract('MXF');
+  const row = candidate.法人資料[0];
+  row.未平倉多方口數 = 30;
+  assert.equal(hasCompleteFuturesInstitutionData(candidate), false);
+  row.未平倉空方口數 = 29;
+  assert.equal(hasCompleteFuturesInstitutionData(candidate), false);
+  row.未平倉空方口數 = 30;
+  assert.equal(hasCompleteFuturesInstitutionData(candidate), true);
+  candidate.法人資料.push(row);
+  assert.equal(hasCompleteFuturesInstitutionData(candidate), false);
+});
+
 test('rejects a required identity row whose open-interest value is not finalized', () => {
   for (const invalidValue of [null, undefined, Number.NaN, '0']) {
     const candidate = contract('MXF');

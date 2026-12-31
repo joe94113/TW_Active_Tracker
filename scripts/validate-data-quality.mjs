@@ -84,7 +84,9 @@ async function loadDataDirectory(dataDir) {
     readJson(path.join(dataDir, 'dashboard.json')),
     readJson(path.join(dataDir, 'stocks', 'index.json')),
   ]);
-  return { manifest, dashboard, stockIndex };
+  const potential = manifest?.potentialRadarPath
+    ? await readJson(path.join(dataDir, 'radar', 'potential.json')) : null;
+  return { manifest, dashboard, stockIndex, potential };
 }
 
 function buildMetrics({ manifest, dashboard, stockIndex = null }, source) {
@@ -110,7 +112,7 @@ function buildMetrics({ manifest, dashboard, stockIndex = null }, source) {
   ].filter((value) => Number.isInteger(value) && value >= 0);
   const stocks = Array.isArray(stockIndex) ? stockIndex : [];
   const validPriceCount = stocks.filter(
-    (item) => isIsoDate(datePart(item?.priceDate)) && Number.isFinite(item?.close),
+    (item) => isIsoDate(datePart(item?.priceDate)) && Number.isFinite(item?.close) && item.close > 0,
   ).length;
   const revenueCount = stocks.filter((item) => isIsoDate(datePart(item?.monthlyRevenueDate))).length;
   const valuationCount = stocks.filter((item) =>
@@ -216,6 +218,33 @@ function validateStructure(data) {
     errors.push('dashboard.json is missing the 期貨籌碼.契約列表 array.');
   }
   if (!Array.isArray(stockIndex)) errors.push('stocks/index.json must contain an array.');
+  const invalidCloses = Array.isArray(stockIndex)
+    ? stockIndex.filter(item => Number.isFinite(item?.close) && item.close <= 0) : [];
+  if (invalidCloses.length) {
+    errors.push('Non-positive stock closes: ' + invalidCloses.slice(0, 10).map(stock => stock.code).join(', '));
+  }
+  const breadthDate = marketOverview?.市場廣度?.資料日期;
+  if (breadthDate && breadthDate !== marketOverview.盤後資料日期) {
+    errors.push('Market breadth must use the last completed trading day.');
+  }
+  if (manifest?.potentialRadarPath) {
+    const radar = data.potential;
+    const closeDate = marketOverview?.盤後資料日期 ?? marketOverview?.資料日期;
+    const completed = Array.isArray(marketOverview?.近五日節奏)
+      ? marketOverview.近五日節奏.map(day => day?.日期).filter(date => isIsoDate(date) && date <= closeDate)
+      : [];
+    // The first close can precede the last exchange's daily publication.
+    const previous = completed.filter(date => date < closeDate).sort().at(-1);
+    if (!isIsoDate(radar?.marketDate) || !isIsoDate(closeDate) ||
+        (radar.marketDate !== closeDate && radar.marketDate !== previous)) {
+      errors.push('Potential radar is not aligned with either of the latest two closed sessions.');
+    }
+    if (!Array.isArray(radar?.items) || !radar.items.length ||
+        radar.coverage?.scanned !== radar.items.length || !Number.isInteger(radar.coverage?.total) ||
+        radar.items.length < 0.7 * radar.coverage.total || radar.backtest?.endDate !== radar.marketDate) {
+      errors.push('Potential radar coverage or backtest end date is inconsistent.');
+    }
+  }
 
   if (Array.isArray(stockIndex) && Number.isInteger(manifest?.stockDetailCount)) {
     const difference = Math.abs(stockIndex.length - manifest.stockDetailCount);

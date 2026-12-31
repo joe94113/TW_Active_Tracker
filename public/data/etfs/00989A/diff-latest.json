@@ -1,659 +1,723 @@
 {
   "code": "00989A",
   "name": "主動摩根美國科技",
-  "fromDisclosureDate": "2026-05-19",
-  "toDisclosureDate": "2026-06-15",
+  "fromDisclosureDate": "2026-12-07",
+  "toDisclosureDate": "2026-12-31",
   "comparisonReady": true,
   "added": [
     {
-      "code": "CRM",
-      "name": "SALESFORCE INC",
-      "currentShares": 2080,
-      "currentWeight": 0.8061,
-      "sharesDelta": 2080,
-      "weightDelta": 0.8061
+      "code": "COHR",
+      "name": "COHERENT CORP COM NPV",
+      "currentShares": 759,
+      "currentWeight": 0.6598,
+      "sharesDelta": 759,
+      "weightDelta": 0.6598
     },
     {
-      "code": "SPCX",
-      "name": "SPACE EXPLORATION TECHNOLOGIES CORP COM USD .001",
-      "currentShares": 1587,
-      "currentWeight": 0.5967,
-      "sharesDelta": 1587,
-      "weightDelta": 0.5967
+      "code": "LSCC",
+      "name": "LATTICE SEMICONDUCTOR CORP COM USD .01",
+      "currentShares": 809,
+      "currentWeight": 0.5172,
+      "sharesDelta": 809,
+      "weightDelta": 0.5172
     },
     {
-      "code": "ENPH",
-      "name": "ENPHASE ENERGY INC COM USD0.00001",
-      "currentShares": 1314,
-      "currentWeight": 0.1676,
-      "sharesDelta": 1314,
-      "weightDelta": 0.1676
+      "code": "JBL",
+      "name": "JABIL INC COM USD.0010",
+      "currentShares": 465,
+      "currentWeight": 0.4858,
+      "sharesDelta": 465,
+      "weightDelta": 0.4858
     },
     {
-      "code": "WOLF",
-      "name": "WOLFSPEED INC/DE COM NPV",
-      "currentShares": 1522,
-      "currentWeight": 0.1534,
-      "sharesDelta": 1522,
-      "weightDelta": 0.1534
-    }
-  ],
-  "removed": [
-    {
-      "code": "ZS",
-      "name": "ZSCALER INC COM USD0.001",
-      "previousShares": 3078,
-      "previousWeight": 1.205,
-      "sharesDelta": -3078,
-      "weightDelta": -1.205
+      "code": "CRWV",
+      "name": "COREWEAVE INC COM USD .000100000",
+      "currentShares": 2444,
+      "currentWeight": 0.4676,
+      "sharesDelta": 2444,
+      "weightDelta": 0.4676
     },
     {
-      "code": "SNPS",
-      "name": "SYNOPSYS INC COM USD0.01",
-      "previousShares": 824,
-      "previousWeight": 0.9204,
-      "sharesDelta": -824,
-      "weightDelta": -0.9204
+      "code": "MRVL",
+      "name": "MARVELL TECHNOLOGY INC COM USD.002000000",
+      "currentShares": 793,
+      "currentWeight": 0.4453,
+      "sharesDelta": 793,
+      "weightDelta": 0.4453
     },
     {
-      "code": "BABA",
-      "name": "ALIBABA GROUP HOLDING-SP ADR (1 ADR REPS 1ORD SHRS)",
-      "previousShares": 2994,
-      "previousWeight": 0.8942,
-      "sharesDelta": -2994,
-      "weightDelta": -0.8942
-    }
-  ],
-  "increased": [
-    {
-      "code": "SNDK",
-      "name": "SANDISK CORP/DE COM USD 0.01",
-      "previousShares": 550,
-      "currentShares": 553,
-      "previousWeight": 1.6431,
-      "currentWeight": 2.5581,
-      "sharesDelta": 3,
-      "weightDelta": 0.915
-    },
-    {
-      "code": "SNOW",
-      "name": "SNOWFLAKE INC-CLASS A COM 1.000000000",
-      "previousShares": 3094,
-      "currentShares": 3776,
-      "previousWeight": 1.1388,
-      "currentWeight": 2.0535,
-      "sharesDelta": 682,
-      "weightDelta": 0.9147000000000001
-    },
-    {
-      "code": "GFS",
-      "name": "GLOBALFOUNDRIES INC ORD USD.020000000",
-      "previousShares": 7180,
-      "currentShares": 8856,
-      "previousWeight": 1.0916,
-      "currentWeight": 1.6837,
-      "sharesDelta": 1676,
-      "weightDelta": 0.5921000000000001
-    },
-    {
-      "code": "GLW",
-      "name": "CORNING INC",
-      "previousShares": 3098,
-      "currentShares": 3690,
-      "previousWeight": 1.2397,
-      "currentWeight": 1.5448,
-      "sharesDelta": 592,
-      "weightDelta": 0.3050999999999999
-    },
-    {
-      "code": "ORCL",
-      "name": "ORACLE CORP",
-      "previousShares": 4737,
-      "currentShares": 5199,
-      "previousWeight": 1.9811,
-      "currentWeight": 2.2364,
-      "sharesDelta": 462,
-      "weightDelta": 0.2553000000000001
-    }
-  ],
-  "decreased": [
-    {
-      "code": "LRCX",
-      "name": "LAM RESEARCH CORP COM USD.001000000",
-      "previousShares": 5825,
-      "currentShares": 5301,
-      "previousWeight": 3.6286,
-      "currentWeight": 4.5427,
-      "sharesDelta": -524,
-      "weightDelta": 0.9140999999999999
-    },
-    {
-      "code": "META",
-      "name": "META PLATFORMS INC COM USD.000006",
-      "previousShares": 1773,
-      "currentShares": 1239,
-      "previousWeight": 2.4286,
-      "currentWeight": 1.6412,
-      "sharesDelta": -534,
-      "weightDelta": -0.7873999999999999
-    },
-    {
-      "code": "GOOG",
-      "name": "ALPHABET INC COM USD 0.001",
-      "previousShares": 6622,
-      "currentShares": 6153,
-      "previousWeight": 5.8339,
-      "currentWeight": 5.1485,
-      "sharesDelta": -469,
-      "weightDelta": -0.6853999999999996
-    },
-    {
-      "code": "TTWO",
-      "name": "TAKE-TWO INTERACTIVE SOFTWARE COM USD0.01",
-      "previousShares": 6917,
-      "currentShares": 6295,
-      "previousWeight": 3.7539,
-      "currentWeight": 3.1141,
-      "sharesDelta": -622,
-      "weightDelta": -0.6397999999999997
-    },
-    {
-      "code": "AVGO",
-      "name": "BROADCOM INC COM NPV",
-      "previousShares": 4191,
-      "currentShares": 3795,
-      "previousWeight": 3.9515,
-      "currentWeight": 3.3874,
-      "sharesDelta": -396,
-      "weightDelta": -0.5640999999999998
-    },
-    {
-      "code": "ASML",
-      "name": "ASML HOLDING NV - NY REG SHS EUR0.09 (1 ADR REPS 1 ORD SHR)",
-      "previousShares": 793,
-      "currentShares": 722,
-      "previousWeight": 2.6167,
-      "currentWeight": 3.1433,
-      "sharesDelta": -71,
-      "weightDelta": 0.5266000000000002
-    },
-    {
-      "code": "CIEN",
-      "name": "CIENA CORP COM USD0.01",
-      "previousShares": 2163,
-      "currentShares": 1937,
-      "previousWeight": 2.5426,
-      "currentWeight": 2.0182,
-      "sharesDelta": -226,
-      "weightDelta": -0.5244
-    },
-    {
-      "code": "MU",
-      "name": "MICRON TECHNOLOGY",
-      "previousShares": 913,
-      "currentShares": 831,
-      "previousWeight": 1.3945,
-      "currentWeight": 1.9057,
-      "sharesDelta": -82,
-      "weightDelta": 0.5111999999999999
-    },
-    {
-      "code": "NVDA",
-      "name": "NVIDIA CORPORATION",
-      "previousShares": 8535,
-      "currentShares": 7827,
-      "previousWeight": 4.2525,
-      "currentWeight": 3.752,
-      "sharesDelta": -708,
-      "weightDelta": -0.5005000000000006
-    },
-    {
-      "code": "AMD",
-      "name": "ADVANCED MICRO DEVICES INC",
-      "previousShares": 3151,
-      "currentShares": 2868,
-      "previousWeight": 2.9729,
-      "currentWeight": 3.4277,
-      "sharesDelta": -283,
-      "weightDelta": 0.4548000000000001
-    },
-    {
-      "code": "LUMN",
-      "name": "LUMEN TECHNOLOGIES INC COM USD1.000000000",
-      "previousShares": 26464,
-      "currentShares": 11586,
-      "previousWeight": 0.5735,
-      "currentWeight": 0.2298,
-      "sharesDelta": -14878,
-      "weightDelta": -0.3437
-    },
-    {
-      "code": "HOOD",
-      "name": "ROBINHOOD MARKETS INC - A COM USD.000100000",
-      "previousShares": 10750,
-      "currentShares": 9948,
-      "previousWeight": 1.8587,
-      "currentWeight": 2.1658,
-      "sharesDelta": -802,
-      "weightDelta": 0.30709999999999993
-    },
-    {
-      "code": "PANW",
-      "name": "PALO ALTO NETWORKS INC COM USD0.0001",
-      "previousShares": 5382,
-      "currentShares": 5001,
-      "previousWeight": 2.9858,
-      "currentWeight": 3.2669,
-      "sharesDelta": -381,
-      "weightDelta": 0.28110000000000035
-    },
-    {
-      "code": "FIGR",
-      "name": "FIGURE TECHNOLOGY SOLUTIONS INC COM NPV",
-      "previousShares": 10562,
-      "currentShares": 9813,
-      "previousWeight": 0.9132,
-      "currentWeight": 0.6403,
-      "sharesDelta": -749,
-      "weightDelta": -0.27290000000000003
-    },
-    {
-      "code": "SATS",
-      "name": "ECHOSTAR CORP-A COM USD.001000000",
-      "previousShares": 6821,
-      "currentShares": 6821,
-      "previousWeight": 2.0858,
-      "currentWeight": 1.8179,
-      "sharesDelta": 0,
-      "weightDelta": -0.2678999999999998
-    },
-    {
-      "code": "MSFT",
-      "name": "MICROSOFT CORP",
-      "previousShares": 2100,
-      "currentShares": 1911,
-      "previousWeight": 1.9933,
-      "currentWeight": 1.7445,
-      "sharesDelta": -189,
-      "weightDelta": -0.24880000000000013
-    },
-    {
-      "code": "RIVN",
-      "name": "RIVIAN AUTOMOTIVE INC-A COM USD.001000000",
-      "previousShares": 31547,
-      "currentShares": 29311,
-      "previousWeight": 0.9438,
-      "currentWeight": 1.1477,
-      "sharesDelta": -2236,
-      "weightDelta": 0.20389999999999997
-    },
-    {
-      "code": "TSLA",
-      "name": "TESLA INC COM USD0.001",
-      "previousShares": 3636,
-      "currentShares": 3309,
-      "previousWeight": 3.3408,
-      "currentWeight": 3.1419,
-      "sharesDelta": -327,
-      "weightDelta": -0.19890000000000008
-    },
-    {
-      "code": "DOCN",
-      "name": "DIGITALOCEAN HOLDINGS INC COM USD.000025000",
-      "previousShares": 4938,
-      "currentShares": 4588,
-      "previousWeight": 1.6315,
-      "currentWeight": 1.8269,
-      "sharesDelta": -350,
-      "weightDelta": 0.19540000000000002
-    },
-    {
-      "code": "VICR",
-      "name": "VICOR CORP COM USD.010000000",
-      "previousShares": 1834,
-      "currentShares": 1704,
-      "previousWeight": 1.0235,
-      "currentWeight": 1.2093,
-      "sharesDelta": -130,
-      "weightDelta": 0.18579999999999997
-    },
-    {
-      "code": "NET",
-      "name": "CLOUDFLARE INC - CLASS A COM USD.001000000",
-      "previousShares": 4035,
-      "currentShares": 3749,
-      "previousWeight": 1.8244,
-      "currentWeight": 2.0011,
-      "sharesDelta": -286,
-      "weightDelta": 0.17670000000000008
-    },
-    {
-      "code": "CRCL",
-      "name": "CIRCLE INTERNET GROUP INC COM NPV",
-      "previousShares": 1965,
-      "currentShares": 1826,
-      "previousWeight": 0.4905,
-      "currentWeight": 0.3321,
-      "sharesDelta": -139,
-      "weightDelta": -0.15839999999999999
-    },
-    {
-      "code": "AMZN",
-      "name": "AMAZON COM INC COM USD0.01",
-      "previousShares": 1338,
-      "currentShares": 1154,
-      "previousWeight": 0.7942,
-      "currentWeight": 0.6431,
-      "sharesDelta": -184,
-      "weightDelta": -0.1511
-    },
-    {
-      "code": "FN",
-      "name": "FABRINET ORD USD0.01",
-      "previousShares": 619,
-      "currentShares": 575,
-      "previousWeight": 0.9714,
-      "currentWeight": 0.8208,
-      "sharesDelta": -44,
-      "weightDelta": -0.15060000000000007
-    },
-    {
-      "code": "AMKR",
-      "name": "AMKOR TECHNOLOGY INC COM USD0.001",
-      "previousShares": 7314,
-      "currentShares": 6316,
-      "previousWeight": 1.0825,
-      "currentWeight": 1.2215,
-      "sharesDelta": -998,
-      "weightDelta": 0.139
-    },
-    {
-      "code": "TTMI",
-      "name": "TTM TECHNOLOGIES INC COM USD0.001",
-      "previousShares": 1916,
-      "currentShares": 1780,
-      "previousWeight": 0.6821,
-      "currentWeight": 0.807,
-      "sharesDelta": -136,
-      "weightDelta": 0.12490000000000001
-    },
-    {
-      "code": "CRWD",
-      "name": "CROWDSTRIKE HOLDINGS INC COM NPV",
-      "previousShares": 1672,
-      "currentShares": 1521,
-      "previousWeight": 2.3188,
-      "currentWeight": 2.4263,
-      "sharesDelta": -151,
-      "weightDelta": 0.10749999999999993
-    },
-    {
-      "code": "INTC",
-      "name": "INTEL CORP",
-      "previousShares": 18873,
-      "currentShares": 16060,
-      "previousWeight": 4.5752,
-      "currentWeight": 4.6738,
-      "sharesDelta": -2813,
-      "weightDelta": 0.09860000000000024
-    },
-    {
-      "code": "XYZ",
-      "name": "BLOCK INC COM USD.000000100",
-      "previousShares": 4667,
-      "currentShares": 4027,
-      "previousWeight": 0.7387,
-      "currentWeight": 0.654,
-      "sharesDelta": -640,
-      "weightDelta": -0.0847
-    },
-    {
-      "code": "TXN",
-      "name": "TEXAS INSTRUMENTS INC",
-      "previousShares": 2429,
-      "currentShares": 2211,
-      "previousWeight": 1.6363,
-      "currentWeight": 1.5554,
-      "sharesDelta": -218,
-      "weightDelta": -0.0809000000000002
-    },
-    {
-      "code": "WRBY",
-      "name": "WARBY PARKER INC-CLASS A COM USD.000100000",
-      "previousShares": 10914,
-      "currentShares": 10140,
-      "previousWeight": 0.7008,
-      "currentWeight": 0.6268,
-      "sharesDelta": -774,
-      "weightDelta": -0.07399999999999995
-    },
-    {
-      "code": "ON",
-      "name": "ON SEMICONDUCTOR CORP COM USD0.01",
-      "previousShares": 8465,
-      "currentShares": 7865,
-      "previousWeight": 2.076,
-      "currentWeight": 2.1459,
-      "sharesDelta": -600,
-      "weightDelta": 0.06990000000000007
-    },
-    {
-      "code": "PLTR",
-      "name": "PALANTIR TECHNOLOGIES INC COM USD0.001",
-      "previousShares": 1522,
-      "currentShares": 1330,
-      "previousWeight": 0.461,
-      "currentWeight": 0.3977,
-      "sharesDelta": -192,
-      "weightDelta": -0.06330000000000002
+      "code": "ANET",
+      "name": "ARISTA NETWORKS INC COM NPV",
+      "currentShares": 510,
+      "currentWeight": 0.4229,
+      "sharesDelta": 510,
+      "weightDelta": 0.4229
     },
     {
       "code": "CBRS",
       "name": "CEREBRAS SYSTEMS INC COM USD .00001",
-      "previousShares": 350,
-      "currentShares": 350,
-      "previousWeight": 0.2327,
-      "currentWeight": 0.175,
-      "sharesDelta": 0,
-      "weightDelta": -0.0577
+      "currentShares": 961,
+      "currentWeight": 0.3901,
+      "sharesDelta": 961,
+      "weightDelta": 0.3901
     },
     {
-      "code": "ZM",
-      "name": "ZOOM COMMUNICATIONS INC",
-      "previousShares": 7943,
-      "currentShares": 7780,
-      "previousWeight": 1.76,
-      "currentWeight": 1.7027,
-      "sharesDelta": -163,
-      "weightDelta": -0.05729999999999991
+      "code": "GTLB",
+      "name": "GITLAB INC-CL A COM USD.000002500",
+      "currentShares": 1672,
+      "currentWeight": 0.3229,
+      "sharesDelta": 1672,
+      "weightDelta": 0.3229
     },
     {
-      "code": "LITE",
-      "name": "LUMENTUM HOLDINGS INC COM USD0.001",
-      "previousShares": 751,
-      "currentShares": 668,
-      "previousWeight": 1.4895,
-      "currentWeight": 1.4382,
-      "sharesDelta": -83,
-      "weightDelta": -0.05130000000000012
+      "code": "TTMI",
+      "name": "TTM TECHNOLOGIES INC COM USD0.001",
+      "currentShares": 1135,
+      "currentWeight": 0.2704,
+      "sharesDelta": 1135,
+      "weightDelta": 0.2704
     },
     {
-      "code": "TEM",
-      "name": "TEMPUS AI INC COM USD.000100000",
-      "previousShares": 7359,
-      "currentShares": 6837,
-      "previousWeight": 0.7194,
-      "currentWeight": 0.7638,
-      "sharesDelta": -522,
-      "weightDelta": 0.044399999999999995
+      "code": "TER",
+      "name": "TERADYNE INC",
+      "currentShares": 337,
+      "currentWeight": 0.2602,
+      "sharesDelta": 337,
+      "weightDelta": 0.2602
+    }
+  ],
+  "removed": [
+    {
+      "code": "ADBE",
+      "name": "ADOBE INC COM USD.0001",
+      "previousShares": 1449,
+      "previousWeight": 1.1816,
+      "sharesDelta": -1449,
+      "weightDelta": -1.1816
     },
     {
-      "code": "MTSI",
-      "name": "M/A-COM TECHNOLOGY SOLUTIONS H COM USD0.001",
-      "previousShares": 1591,
-      "currentShares": 1478,
-      "previousWeight": 1.2702,
-      "currentWeight": 1.3117,
-      "sharesDelta": -113,
-      "weightDelta": 0.04150000000000009
+      "code": "XYZ",
+      "name": "BLOCK INC COM USD.000000100",
+      "previousShares": 2152,
+      "previousWeight": 0.6177,
+      "sharesDelta": -2152,
+      "weightDelta": -0.6177
     },
     {
-      "code": "BE",
-      "name": "BLOOM ENERGY CORP- A",
-      "previousShares": 2123,
-      "currentShares": 2093,
-      "previousWeight": 1.2309,
-      "currentWeight": 1.2724,
-      "sharesDelta": -30,
-      "weightDelta": 0.04149999999999987
+      "code": "NOW",
+      "name": "SERVICENOW INC COM USD0.001",
+      "previousShares": 1467,
+      "previousWeight": 0.4622,
+      "sharesDelta": -1467,
+      "weightDelta": -0.4622
     },
     {
-      "code": "TWLO",
-      "name": "TWILIO INC - A SHRS COM NPV",
-      "previousShares": 4514,
-      "currentShares": 4108,
-      "previousWeight": 1.9998,
-      "currentWeight": 1.9586,
+      "code": "ALAB",
+      "name": "ASTERA LABS INC COM USD.000100000",
+      "previousShares": 406,
+      "previousWeight": 0.3051,
       "sharesDelta": -406,
-      "weightDelta": -0.041200000000000125
+      "weightDelta": -0.3051
     },
     {
-      "code": "ADI",
-      "name": "ANALOG DEVICES INC COM USD0.167",
-      "previousShares": 1260,
-      "currentShares": 1171,
-      "previousWeight": 1.182,
-      "currentWeight": 1.143,
-      "sharesDelta": -89,
-      "weightDelta": -0.038999999999999924
+      "code": "WDAY",
+      "name": "WORKDAY INC-CLASS A SHRS COM USD0.001",
+      "previousShares": 471,
+      "previousWeight": 0.3049,
+      "sharesDelta": -471,
+      "weightDelta": -0.3049
+    }
+  ],
+  "increased": [
+    {
+      "code": "AVGO",
+      "name": "BROADCOM INC COM NPV",
+      "previousShares": 2114,
+      "currentShares": 2844,
+      "previousWeight": 2.5013,
+      "currentWeight": 3.9804,
+      "sharesDelta": 730,
+      "weightDelta": 1.4790999999999999
     },
     {
-      "code": "NU",
-      "name": "NU HOLDINGS LTD/CAYMAN ISL-A ORD USD.000006667",
-      "previousShares": 29112,
-      "currentShares": 27049,
-      "previousWeight": 0.8018,
-      "currentWeight": 0.7703,
-      "sharesDelta": -2063,
-      "weightDelta": -0.03149999999999997
+      "code": "IBM",
+      "name": "IBM CORP",
+      "previousShares": 1158,
+      "currentShares": 2106,
+      "previousWeight": 1.169,
+      "currentWeight": 2.1382,
+      "sharesDelta": 948,
+      "weightDelta": 0.9691999999999998
     },
     {
-      "code": "MXL",
-      "name": "MAXLINEAR INC COM NPV",
-      "previousShares": 2365,
-      "currentShares": 2197,
-      "previousWeight": 0.4636,
-      "currentWeight": 0.4335,
-      "sharesDelta": -168,
-      "weightDelta": -0.030100000000000016
+      "code": "ANT",
+      "name": "ANTHROPIC PBC COM USD .00001",
+      "previousShares": 8702,
+      "currentShares": 9179,
+      "previousWeight": 4.0903,
+      "currentWeight": 5.0047,
+      "sharesDelta": 477,
+      "weightDelta": 0.9143999999999997
     },
     {
       "code": "TSM",
       "name": "TAIWAN SEMICONDUCTOR MFG LTD SPD ADR",
-      "previousShares": 1964,
-      "currentShares": 1788,
-      "previousWeight": 1.7428,
-      "currentWeight": 1.7708,
-      "sharesDelta": -176,
-      "weightDelta": 0.028000000000000025
+      "previousShares": 1180,
+      "currentShares": 1964,
+      "previousWeight": 1.5777,
+      "currentWeight": 2.3835,
+      "sharesDelta": 784,
+      "weightDelta": 0.8058000000000001
     },
     {
-      "code": "SYM",
-      "name": "SYMBOTIC INC COM USD.000100000",
-      "previousShares": 3346,
-      "currentShares": 3346,
-      "previousWeight": 0.3528,
-      "currentWeight": 0.3254,
+      "code": "PLTR",
+      "name": "PALANTIR TECHNOLOGIES INC COM USD0.001",
+      "previousShares": 2110,
+      "currentShares": 2584,
+      "previousWeight": 1.4005,
+      "currentWeight": 1.9559,
+      "sharesDelta": 474,
+      "weightDelta": 0.5553999999999999
+    },
+    {
+      "code": "ADI",
+      "name": "ANALOG DEVICES INC COM USD0.167",
+      "previousShares": 912,
+      "currentShares": 1341,
+      "previousWeight": 1.1911,
+      "currentWeight": 1.6903,
+      "sharesDelta": 429,
+      "weightDelta": 0.49919999999999987
+    },
+    {
+      "code": "ASML",
+      "name": "ASML HOLDING NV - NY REG SHS EUR0.09 (1 ADR REPS 1 ORD SHR)",
+      "previousShares": 400,
+      "currentShares": 508,
+      "previousWeight": 1.9747,
+      "currentWeight": 2.4699,
+      "sharesDelta": 108,
+      "weightDelta": 0.4952000000000001
+    },
+    {
+      "code": "SNPS",
+      "name": "SYNOPSYS INC COM USD0.01",
+      "previousShares": 327,
+      "currentShares": 599,
+      "previousWeight": 0.4958,
+      "currentWeight": 0.8761,
+      "sharesDelta": 272,
+      "weightDelta": 0.38029999999999997
+    },
+    {
+      "code": "TSLA",
+      "name": "TESLA INC COM USD0.001",
+      "previousShares": 2204,
+      "currentShares": 2240,
+      "previousWeight": 3.3763,
+      "currentWeight": 3.0861,
+      "sharesDelta": 36,
+      "weightDelta": -0.2902
+    },
+    {
+      "code": "SPCX",
+      "name": "SPACE EXPLORATION TECHNOLOGIES CORP COM USD .001",
+      "previousShares": 1967,
+      "currentShares": 2330,
+      "previousWeight": 0.9687,
+      "currentWeight": 1.2508,
+      "sharesDelta": 363,
+      "weightDelta": 0.2820999999999999
+    },
+    {
+      "code": "TXN",
+      "name": "TEXAS INSTRUMENTS INC",
+      "previousShares": 1718,
+      "currentShares": 2037,
+      "previousWeight": 1.8085,
+      "currentWeight": 2.0789,
+      "sharesDelta": 319,
+      "weightDelta": 0.2704
+    },
+    {
+      "code": "SWKS",
+      "name": "SKYWORKS SOLUTIONS INC COM USD0.25",
+      "previousShares": 2776,
+      "currentShares": 3786,
+      "previousWeight": 0.846,
+      "currentWeight": 1.0439,
+      "sharesDelta": 1010,
+      "weightDelta": 0.19790000000000008
+    },
+    {
+      "code": "DDOG",
+      "name": "DATADOG INC - CLASS A COM USD.000010000",
+      "previousShares": 1505,
+      "currentShares": 1726,
+      "previousWeight": 1.0473,
+      "currentWeight": 1.2422,
+      "sharesDelta": 221,
+      "weightDelta": 0.19490000000000007
+    },
+    {
+      "code": "NVDA",
+      "name": "NVIDIA CORPORATION",
+      "previousShares": 4256,
+      "currentShares": 4844,
+      "previousWeight": 2.2039,
+      "currentWeight": 2.3535,
+      "sharesDelta": 588,
+      "weightDelta": 0.14959999999999996
+    },
+    {
+      "code": "VEEV",
+      "name": "VEEVA SYSTEMS INC A SHRS COM USD0.00001",
+      "previousShares": 1056,
+      "currentShares": 1206,
+      "previousWeight": 1.0823,
+      "currentWeight": 1.1917,
+      "sharesDelta": 150,
+      "weightDelta": 0.10939999999999994
+    },
+    {
+      "code": "TXG",
+      "name": "10X GENOMICS INC-CLASS A COM NPV",
+      "previousShares": 3262,
+      "currentShares": 3262,
+      "previousWeight": 0.7397,
+      "currentWeight": 0.8343,
       "sharesDelta": 0,
-      "weightDelta": -0.02739999999999998
+      "weightDelta": 0.09460000000000002
     },
     {
-      "code": "APP",
-      "name": "APPLOVIN CORP-CLASS A COM USD.000030000",
-      "previousShares": 1062,
-      "currentShares": 987,
-      "previousWeight": 1.1719,
-      "currentWeight": 1.1455,
-      "sharesDelta": -75,
-      "weightDelta": -0.02639999999999998
+      "code": "GOOG",
+      "name": "ALPHABET INC COM USD 0.001",
+      "previousShares": 2519,
+      "currentShares": 2770,
+      "previousWeight": 2.6476,
+      "currentWeight": 2.7414,
+      "sharesDelta": 251,
+      "weightDelta": 0.09379999999999988
     },
     {
-      "code": "SHOP",
-      "name": "SHOPIFY INC - CLASS A",
-      "previousShares": 4677,
-      "currentShares": 4346,
-      "previousWeight": 1.0732,
-      "currentWeight": 1.099,
-      "sharesDelta": -331,
-      "weightDelta": 0.025800000000000045
+      "code": "SNOW",
+      "name": "SNOWFLAKE INC-CLASS A COM 1.000000000",
+      "previousShares": 2741,
+      "currentShares": 2818,
+      "previousWeight": 2.9979,
+      "currentWeight": 3.0744,
+      "sharesDelta": 77,
+      "weightDelta": 0.07649999999999979
     },
     {
-      "code": "ALGM",
-      "name": "ALLEGRO MICROSYSTEMS INC COM USD.010000000",
-      "previousShares": 7921,
-      "currentShares": 6017,
-      "previousWeight": 0.734,
-      "currentWeight": 0.7085,
-      "sharesDelta": -1904,
-      "weightDelta": -0.025499999999999967
+      "code": "OKTA",
+      "name": "OKTA INC COM NPV",
+      "previousShares": 1228,
+      "currentShares": 1228,
+      "previousWeight": 1.0463,
+      "currentWeight": 1.1091,
+      "sharesDelta": 0,
+      "weightDelta": 0.06279999999999997
     },
     {
-      "code": "ENTG",
-      "name": "ENTEGRIS INC COM USD0.01",
-      "previousShares": 4970,
-      "currentShares": 3968,
-      "previousWeight": 1.4169,
-      "currentWeight": 1.3953,
-      "sharesDelta": -1002,
-      "weightDelta": -0.021600000000000064
+      "code": "ILMN",
+      "name": "ILLUMINA INC COM USD0.01",
+      "previousShares": 1404,
+      "currentShares": 1404,
+      "previousWeight": 1.1038,
+      "currentWeight": 1.1643,
+      "sharesDelta": 0,
+      "weightDelta": 0.0605
+    },
+    {
+      "code": "U",
+      "name": "UNITY SOFTWARE INC COM NPV",
+      "previousShares": 8502,
+      "currentShares": 8668,
+      "previousWeight": 1.5864,
+      "currentWeight": 1.6394,
+      "sharesDelta": 166,
+      "weightDelta": 0.052999999999999936
+    },
+    {
+      "code": "AMD",
+      "name": "ADVANCED MICRO DEVICES INC",
+      "previousShares": 1522,
+      "currentShares": 1547,
+      "previousWeight": 2.5615,
+      "currentWeight": 2.6016,
+      "sharesDelta": 25,
+      "weightDelta": 0.0400999999999998
+    },
+    {
+      "code": "MPWR",
+      "name": "MONOLITHIC POWER SYSTEMS INC COM USD0.001",
+      "previousShares": 323,
+      "currentShares": 329,
+      "previousWeight": 1.6143,
+      "currentWeight": 1.6444,
+      "sharesDelta": 6,
+      "weightDelta": 0.030100000000000016
+    },
+    {
+      "code": "MDB",
+      "name": "MONGODB INC COM USD0.001",
+      "previousShares": 657,
+      "currentShares": 657,
+      "previousWeight": 0.6375,
+      "currentWeight": 0.6665,
+      "sharesDelta": 0,
+      "weightDelta": 0.029000000000000026
+    },
+    {
+      "code": "TWST",
+      "name": "TWIST BIOSCIENCE CORP COM USD0.00001",
+      "previousShares": 1647,
+      "currentShares": 1647,
+      "previousWeight": 0.6763,
+      "currentWeight": 0.7038,
+      "sharesDelta": 0,
+      "weightDelta": 0.02749999999999997
+    },
+    {
+      "code": "GWRE",
+      "name": "GUIDEWIRE SOFTWARE INC COM USD0.0001",
+      "previousShares": 1315,
+      "currentShares": 1513,
+      "previousWeight": 0.6823,
+      "currentWeight": 0.7054,
+      "sharesDelta": 198,
+      "weightDelta": 0.02310000000000001
     },
     {
       "code": "LMND",
       "name": "LEMONADE INC COM USD 0.000010000",
-      "previousShares": 7053,
-      "currentShares": 6553,
-      "previousWeight": 0.8611,
-      "currentWeight": 0.8801,
-      "sharesDelta": -500,
-      "weightDelta": 0.019000000000000017
+      "previousShares": 4146,
+      "currentShares": 4146,
+      "previousWeight": 0.6049,
+      "currentWeight": 0.6269,
+      "sharesDelta": 0,
+      "weightDelta": 0.02200000000000002
+    },
+    {
+      "code": "LITE",
+      "name": "LUMENTUM HOLDINGS INC COM USD0.001",
+      "previousShares": 322,
+      "currentShares": 322,
+      "previousWeight": 0.6941,
+      "currentWeight": 0.7102,
+      "sharesDelta": 0,
+      "weightDelta": 0.016100000000000003
+    },
+    {
+      "code": "NU",
+      "name": "NU HOLDINGS LTD/CAYMAN ISL-A ORD USD.000006667",
+      "previousShares": 7564,
+      "currentShares": 7564,
+      "previousWeight": 0.3383,
+      "currentWeight": 0.3445,
+      "sharesDelta": 0,
+      "weightDelta": 0.006199999999999983
+    }
+  ],
+  "decreased": [
+    {
+      "code": "MSFT",
+      "name": "MICROSOFT CORP",
+      "previousShares": 1923,
+      "currentShares": 1309,
+      "previousWeight": 3.2281,
+      "currentWeight": 2.1507,
+      "sharesDelta": -614,
+      "weightDelta": -1.0774
+    },
+    {
+      "code": "CRM",
+      "name": "SALESFORCE INC",
+      "previousShares": 4242,
+      "currentShares": 3417,
+      "previousWeight": 2.8521,
+      "currentWeight": 1.858,
+      "sharesDelta": -825,
+      "weightDelta": -0.9941
+    },
+    {
+      "code": "NET",
+      "name": "CLOUDFLARE INC - CLASS A COM USD.001000000",
+      "previousShares": 2939,
+      "currentShares": 2216,
+      "previousWeight": 4.2102,
+      "currentWeight": 3.2852,
+      "sharesDelta": -723,
+      "weightDelta": -0.9250000000000003
+    },
+    {
+      "code": "ZM",
+      "name": "ZOOM COMMUNICATIONS INC",
+      "previousShares": 5394,
+      "currentShares": 2994,
+      "previousWeight": 1.814,
+      "currentWeight": 0.9386,
+      "sharesDelta": -2400,
+      "weightDelta": -0.8754000000000001
+    },
+    {
+      "code": "CRWD",
+      "name": "CROWDSTRIKE HOLDINGS INC COM NPV",
+      "previousShares": 4462,
+      "currentShares": 3776,
+      "previousWeight": 4.4494,
+      "currentWeight": 3.6526,
+      "sharesDelta": -686,
+      "weightDelta": -0.7967999999999997
+    },
+    {
+      "code": "TTWO",
+      "name": "TAKE-TWO INTERACTIVE SOFTWARE COM USD0.01",
+      "previousShares": 4491,
+      "currentShares": 4491,
+      "previousWeight": 3.8932,
+      "currentWeight": 3.2854,
+      "sharesDelta": 0,
+      "weightDelta": -0.6078000000000001
+    },
+    {
+      "code": "TWLO",
+      "name": "TWILIO INC - A SHRS COM NPV",
+      "previousShares": 2773,
+      "currentShares": 2137,
+      "previousWeight": 1.9523,
+      "currentWeight": 1.345,
+      "sharesDelta": -636,
+      "weightDelta": -0.6073
+    },
+    {
+      "code": "META",
+      "name": "META PLATFORMS INC COM USD.000006",
+      "previousShares": 1875,
+      "currentShares": 1504,
+      "previousWeight": 4.3765,
+      "currentWeight": 3.7705,
+      "sharesDelta": -371,
+      "weightDelta": -0.6059999999999999
+    },
+    {
+      "code": "PANW",
+      "name": "PALO ALTO NETWORKS INC COM USD0.0001",
+      "previousShares": 2906,
+      "currentShares": 2478,
+      "previousWeight": 5.0584,
+      "currentWeight": 4.6066,
+      "sharesDelta": -428,
+      "weightDelta": -0.45179999999999954
+    },
+    {
+      "code": "HUBS",
+      "name": "HUBSPOT INC COM USD0.001",
+      "previousShares": 1776,
+      "currentShares": 1776,
+      "previousWeight": 1.2627,
+      "currentWeight": 1.0029,
+      "sharesDelta": 0,
+      "weightDelta": -0.25980000000000003
+    },
+    {
+      "code": "ACN",
+      "name": "ACCENTURE PLC CLASS A COM USD0.00002",
+      "previousShares": 1861,
+      "currentShares": 1861,
+      "previousWeight": 1.7816,
+      "currentWeight": 1.5299,
+      "sharesDelta": 0,
+      "weightDelta": -0.25170000000000003
     },
     {
       "code": "CDNS",
       "name": "CADENCE DESIGN SYSTEMS INC COM USD0.01",
-      "previousShares": 1342,
-      "currentShares": 1178,
-      "previousWeight": 1.0406,
-      "currentWeight": 1.0594,
-      "sharesDelta": -164,
-      "weightDelta": 0.018799999999999928
+      "previousShares": 851,
+      "currentShares": 720,
+      "previousWeight": 0.929,
+      "currentWeight": 0.6966,
+      "sharesDelta": -131,
+      "weightDelta": -0.23240000000000005
+    },
+    {
+      "code": "LRCX",
+      "name": "LAM RESEARCH CORP COM USD.001000000",
+      "previousShares": 2065,
+      "currentShares": 2065,
+      "previousWeight": 1.5137,
+      "currentWeight": 1.2909,
+      "sharesDelta": 0,
+      "weightDelta": -0.2228000000000001
+    },
+    {
+      "code": "WRBY",
+      "name": "WARBY PARKER INC-CLASS A COM USD.000100000",
+      "previousShares": 8004,
+      "currentShares": 8004,
+      "previousWeight": 0.7211,
+      "currentWeight": 0.5145,
+      "sharesDelta": 0,
+      "weightDelta": -0.2066
+    },
+    {
+      "code": "AMZN",
+      "name": "AMAZON COM INC COM USD0.01",
+      "previousShares": 2318,
+      "currentShares": 2081,
+      "previousWeight": 2.2009,
+      "currentWeight": 2.0111,
+      "sharesDelta": -237,
+      "weightDelta": -0.18979999999999997
+    },
+    {
+      "code": "SYM",
+      "name": "SYMBOTIC INC COM USD.000100000",
+      "previousShares": 3600,
+      "currentShares": 3600,
+      "previousWeight": 0.5278,
+      "currentWeight": 0.4112,
+      "sharesDelta": 0,
+      "weightDelta": -0.11660000000000004
+    },
+    {
+      "code": "TEAM",
+      "name": "ATLASSIAN CORP PLC-CLASS A COM USD.100000000",
+      "previousShares": 2033,
+      "currentShares": 2033,
+      "previousWeight": 1.0348,
+      "currentWeight": 0.9237,
+      "sharesDelta": 0,
+      "weightDelta": -0.11109999999999998
+    },
+    {
+      "code": "INTC",
+      "name": "INTEL CORP",
+      "previousShares": 5833,
+      "currentShares": 5833,
+      "previousWeight": 1.2732,
+      "currentWeight": 1.1731,
+      "sharesDelta": 0,
+      "weightDelta": -0.10010000000000008
+    },
+    {
+      "code": "CRDO",
+      "name": "CREDO TECHNOLOGY GROUP HOLDI ORD USD.000050000",
+      "previousShares": 1432,
+      "currentShares": 1432,
+      "previousWeight": 0.5462,
+      "currentWeight": 0.4492,
+      "sharesDelta": 0,
+      "weightDelta": -0.09700000000000003
+    },
+    {
+      "code": "CIEN",
+      "name": "CIENA CORP COM USD0.01",
+      "previousShares": 620,
+      "currentShares": 620,
+      "previousWeight": 0.643,
+      "currentWeight": 0.5755,
+      "sharesDelta": 0,
+      "weightDelta": -0.0675
+    },
+    {
+      "code": "ENTG",
+      "name": "ENTEGRIS INC COM USD0.01",
+      "previousShares": 658,
+      "currentShares": 658,
+      "previousWeight": 0.3911,
+      "currentWeight": 0.3311,
+      "sharesDelta": 0,
+      "weightDelta": -0.06
     },
     {
       "code": "ROK",
       "name": "ROCKWELL AUTOMATION INC",
-      "previousShares": 896,
-      "currentShares": 832,
-      "previousWeight": 0.8762,
-      "currentWeight": 0.8928,
-      "sharesDelta": -64,
-      "weightDelta": 0.01660000000000006
+      "previousShares": 585,
+      "currentShares": 585,
+      "previousWeight": 0.8786,
+      "currentWeight": 0.8278,
+      "sharesDelta": 0,
+      "weightDelta": -0.05080000000000007
     },
     {
-      "code": "SNAP",
-      "name": "SNAP INC COM USD0.00001",
-      "previousShares": 30619,
-      "currentShares": 30619,
-      "previousWeight": 0.3891,
-      "currentWeight": 0.3763,
+      "code": "HOOD",
+      "name": "ROBINHOOD MARKETS INC - A COM USD.000100000",
+      "previousShares": 4310,
+      "currentShares": 4310,
+      "previousWeight": 1.1104,
+      "currentWeight": 1.0768,
       "sharesDelta": 0,
-      "weightDelta": -0.012799999999999978
+      "weightDelta": -0.033600000000000074
+    },
+    {
+      "code": "TEM",
+      "name": "TEMPUS AI INC COM USD.000100000",
+      "previousShares": 5049,
+      "currentShares": 5049,
+      "previousWeight": 1.1883,
+      "currentWeight": 1.1622,
+      "sharesDelta": 0,
+      "weightDelta": -0.026100000000000012
+    },
+    {
+      "code": "GENB",
+      "name": "GENERATE BIOMEDICINES INC COM NPV",
+      "previousShares": 2245,
+      "currentShares": 2245,
+      "previousWeight": 0.111,
+      "currentWeight": 0.0887,
+      "sharesDelta": 0,
+      "weightDelta": -0.0223
+    },
+    {
+      "code": "SHOP",
+      "name": "SHOPIFY INC - CLASS A",
+      "previousShares": 5598,
+      "currentShares": 4757,
+      "previousWeight": 2.9585,
+      "currentWeight": 2.9774,
+      "sharesDelta": -841,
+      "weightDelta": 0.018899999999999917
+    },
+    {
+      "code": "MTSI",
+      "name": "M/A-COM TECHNOLOGY SOLUTIONS H COM USD0.001",
+      "previousShares": 624,
+      "currentShares": 624,
+      "previousWeight": 0.5269,
+      "currentWeight": 0.5083,
+      "sharesDelta": 0,
+      "weightDelta": -0.01860000000000006
+    },
+    {
+      "code": "RIVN",
+      "name": "RIVIAN AUTOMOTIVE INC-A COM USD.001000000",
+      "previousShares": 27110,
+      "currentShares": 27110,
+      "previousWeight": 1.2449,
+      "currentWeight": 1.2269,
+      "sharesDelta": 0,
+      "weightDelta": -0.017999999999999794
+    },
+    {
+      "code": "ESTC",
+      "name": "ELASTIC NV COM USD 0.01",
+      "previousShares": 2633,
+      "currentShares": 2633,
+      "previousWeight": 0.7864,
+      "currentWeight": 0.7757,
+      "sharesDelta": 0,
+      "weightDelta": -0.010700000000000043
     }
   ],
   "summary": {
     "comparisonReady": true,
-    "addedCount": 4,
-    "removedCount": 3,
-    "increasedCount": 5,
-    "decreasedCount": 53,
-    "totalChangeCount": 65
+    "addedCount": 10,
+    "removedCount": 5,
+    "increasedCount": 29,
+    "decreasedCount": 29,
+    "totalChangeCount": 73
   }
 }

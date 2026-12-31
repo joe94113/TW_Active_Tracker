@@ -7,72 +7,261 @@
   "sourceName": "群益投信 ETF 官方持股資料",
   "sourceUrl": "https://www.capitalfund.com.tw/etf/product/detail/502/portfolio",
   "trackingStatus": "已串接",
-  "disclosureDate": "2026-05-18",
-  "aum": 12308221681,
-  "nav": 12.3,
-  "units": 1000877000,
-  "holdingsCount": 10,
+  "disclosureDate": "2026-12-30",
+  "aum": 9116792418,
+  "nav": 9.48,
+  "units": 961877000,
+  "holdingsCount": 41,
   "holdings": [
     {
-      "code": "STX US",
-      "name": "希捷科技控股公開有限公司",
-      "weight": 6.11,
-      "shares": 29967
+      "code": "META US",
+      "name": "Meta平台公司",
+      "shares": 21757,
+      "weight": 5.7477
     },
     {
-      "code": "WDC US",
-      "name": "威騰電子公司",
-      "weight": 5.8,
-      "shares": 46940
+      "code": "PLTR US",
+      "name": "帕蘭提爾科技公司",
+      "shares": 75335,
+      "weight": 5.6454
     },
     {
-      "code": "MU US",
-      "name": "美光科技公司",
-      "weight": 5.61,
-      "shares": 30231
+      "code": "PANW US",
+      "name": "Palo Alto Networks Inc",
+      "shares": 28909,
+      "weight": 5.2384
     },
     {
-      "code": "LITE US",
-      "name": "魯門特姆控股公司",
-      "weight": 5.01,
-      "shares": 20155
+      "code": "AAPL US",
+      "name": "蘋果公司",
+      "shares": 41772,
+      "weight": 5.2029
     },
     {
-      "code": "GOOGL US",
-      "name": "ALPHABET INC-CL A",
-      "weight": 4.78,
-      "shares": 47024
+      "code": "FTNT US",
+      "name": "防特網公司",
+      "shares": 64663,
+      "weight": 4.7512
     },
     {
-      "code": "SNDK US",
-      "name": "晟碟公司（德拉瓦州）",
-      "weight": 4.2,
-      "shares": 11652
+      "code": "CRWD US",
+      "name": "Crowdstrike控股公司",
+      "shares": 45209,
+      "weight": 4.2471
     },
     {
-      "code": "4062 JP",
-      "name": "揖斐電有限公司",
-      "weight": 3.44,
-      "shares": 135868
+      "code": "APP US",
+      "name": "AppLovin公司",
+      "shares": 20061,
+      "weight": 3.6275
     },
     {
-      "code": "AMD US",
-      "name": "超微半導體公司",
-      "weight": 3.24,
-      "shares": 29807
+      "code": "ANET US",
+      "name": "Arista網路公司",
+      "shares": 41873,
+      "weight": 3.5606
     },
     {
-      "code": "CIEN US",
-      "name": "喜雅納公司",
-      "weight": 3,
-      "shares": 21093
+      "code": "MSFT US",
+      "name": "微軟公司",
+      "shares": 19946,
+      "weight": 3.3514
+    },
+    {
+      "code": "2330",
+      "name": "台積電",
+      "shares": 132000,
+      "weight": 3.0695
     },
     {
       "code": "NVDA US",
       "name": "輝達公司",
-      "weight": 2.99,
-      "shares": 51763
+      "shares": 58576,
+      "weight": 3.0106
+    },
+    {
+      "code": "AVGO US",
+      "name": "博通公司",
+      "shares": 20468,
+      "weight": 2.997
+    },
+    {
+      "code": "GOOGL US",
+      "name": "ALPHABET INC-CL A",
+      "shares": 26903,
+      "weight": 2.8284
+    },
+    {
+      "code": "WDC US",
+      "name": "WESTERN DIGITAL CORP",
+      "shares": 21282,
+      "weight": 2.7642
+    },
+    {
+      "code": "CSCO US",
+      "name": "CISCO SYSTEMS INC",
+      "shares": 55328,
+      "weight": 2.6502
+    },
+    {
+      "code": "SPCX US",
+      "name": "太空探索科技公司",
+      "shares": 38822,
+      "weight": 2.1728
+    },
+    {
+      "code": "SN US",
+      "name": "SharkNinja公司",
+      "shares": 22618,
+      "weight": 2.0367
+    },
+    {
+      "code": "NET US",
+      "name": "Cloudflare公司",
+      "shares": 14000,
+      "weight": 1.9977
+    },
+    {
+      "code": "AMD US",
+      "name": "ADVANCED MICRO DEVICES",
+      "shares": 11102,
+      "weight": 1.9474
+    },
+    {
+      "code": "MPWR US",
+      "name": "芯源系統有限公司",
+      "shares": 3666,
+      "weight": 1.9189
+    },
+    {
+      "code": "STX US",
+      "name": "希捷科技控股公開有限公司",
+      "shares": 8652,
+      "weight": 1.9013
+    },
+    {
+      "code": "TXN US",
+      "name": "德州儀器公司",
+      "shares": 17765,
+      "weight": 1.9
+    },
+    {
+      "code": "MU US",
+      "name": "美光科技公司",
+      "shares": 6522,
+      "weight": 1.7635
+    },
+    {
+      "code": "CRL US",
+      "name": "查爾斯河實驗室國際公司",
+      "shares": 12230,
+      "weight": 1.6014
+    },
+    {
+      "code": "APH US",
+      "name": "安費諾",
+      "shares": 52516,
+      "weight": 1.5032
+    },
+    {
+      "code": "GE US",
+      "name": "奇異公司",
+      "shares": 10935,
+      "weight": 1.4233
+    },
+    {
+      "code": "U US",
+      "name": "UNITY",
+      "shares": 66793,
+      "weight": 1.3017
+    },
+    {
+      "code": "DELL US",
+      "name": "戴爾科技公司",
+      "shares": 9945,
+      "weight": 1.2886
+    },
+    {
+      "code": "KLAC US",
+      "name": "KLA CORP",
+      "shares": 24570,
+      "weight": 1.262
+    },
+    {
+      "code": "PH US",
+      "name": "派克漢尼汾公司",
+      "shares": 3321,
+      "weight": 1.1529
+    },
+    {
+      "code": "JCI US",
+      "name": "江森自控國際公司",
+      "shares": 21950,
+      "weight": 1.1295
+    },
+    {
+      "code": "009150 KS",
+      "name": "三星電機",
+      "shares": 4500,
+      "weight": 1.1194
+    },
+    {
+      "code": "FROG US",
+      "name": "JFrog有限公司",
+      "shares": 26000,
+      "weight": 1.0955
+    },
+    {
+      "code": "SNDK US",
+      "name": "晟碟公司（德拉瓦州）",
+      "shares": 31945,
+      "weight": 1.015
+    },
+    {
+      "code": "ZETA US",
+      "name": "Zeta Global Holdings Corp",
+      "shares": 72413,
+      "weight": 0.9589
+    },
+    {
+      "code": "VRT US",
+      "name": "維諦控股公司",
+      "shares": 12136,
+      "weight": 0.8248
+    },
+    {
+      "code": "CDNS US",
+      "name": "Cadence設計系統公司",
+      "shares": 7874,
+      "weight": 0.7943
+    },
+    {
+      "code": "SHOP US",
+      "name": "SHOPIFY INC - CLASS A",
+      "shares": 11000,
+      "weight": 0.6977
+    },
+    {
+      "code": "MRVL US",
+      "name": "Marvell Technology Inc",
+      "shares": 10939,
+      "weight": 0.6417
+    },
+    {
+      "code": "LRCX US",
+      "name": "科林研發股份有限公司",
+      "shares": 8744,
+      "weight": 0.589
+    },
+    {
+      "code": "QCOM US",
+      "name": "高通公司",
+      "shares": 8346,
+      "weight": 0.4971
     }
   ],
-  "fetchedAt": "2026-05-18T15:33:16.787Z"
+  "fetchedAt": "2026-12-31T02:54:15.081Z",
+  "retrievalTransport": "capital-dated-portfolio",
+  "valuationDate": "2026-12-28",
+  "stockWeight": 93.2264
 }

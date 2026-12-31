@@ -1,419 +1,427 @@
 {
   "code": "00983A",
   "name": "主動中信ARK創新",
-  "fromDisclosureDate": "2026-05-18",
-  "toDisclosureDate": "2026-06-12",
+  "fromDisclosureDate": "2026-12-04",
+  "toDisclosureDate": "2026-12-30",
   "comparisonReady": true,
   "added": [
     {
-      "code": "GOOG US",
-      "name": "Alphabet公司 Class C",
-      "currentShares": 1503,
-      "currentWeight": 0.83,
-      "sharesDelta": 1503,
-      "weightDelta": 0.83
+      "code": "ANT US",
+      "name": "Anthropic PBC",
+      "currentShares": 3835,
+      "currentWeight": 2.5,
+      "sharesDelta": 3835,
+      "weightDelta": 2.5
     },
     {
-      "code": "CBRS US",
-      "name": "Cerebras Systems Inc",
-      "currentShares": 1398,
-      "currentWeight": 0.46,
-      "sharesDelta": 1398,
-      "weightDelta": 0.46
-    },
-    {
-      "code": "JOBY US",
-      "name": "喬比航空公司",
-      "currentShares": 26283,
-      "currentWeight": 0.37,
-      "sharesDelta": 26283,
-      "weightDelta": 0.37
-    },
-    {
-      "code": "FIG US",
-      "name": "Figma Inc",
-      "currentShares": 2818,
-      "currentWeight": 0.08,
-      "sharesDelta": 2818,
-      "weightDelta": 0.08
+      "code": "ABSI US",
+      "name": "Absci公司",
+      "currentShares": 8233,
+      "currentWeight": 0.27,
+      "sharesDelta": 8233,
+      "weightDelta": 0.27
     }
   ],
   "removed": [
     {
-      "code": "BIDU US",
-      "name": "百度股份有限公司",
-      "previousShares": 7791,
-      "previousWeight": 1.38,
-      "sharesDelta": -7791,
-      "weightDelta": -1.38
+      "code": "NVDA US",
+      "name": "輝達",
+      "previousShares": 3607,
+      "previousWeight": 2.05,
+      "sharesDelta": -3607,
+      "weightDelta": -2.05
     },
     {
-      "code": "SOFI US",
-      "name": "SoFi Technologies Inc",
-      "previousShares": 13155,
-      "previousWeight": 0.27,
-      "sharesDelta": -13155,
-      "weightDelta": -0.27
-    },
-    {
-      "code": "PACB US",
-      "name": "加州太平洋生技科技公司",
-      "previousShares": 19677,
-      "previousWeight": 0.03,
-      "sharesDelta": -19677,
-      "weightDelta": -0.03
-    }
-  ],
-  "increased": [
-    {
-      "code": "HOOD US",
-      "name": "羅賓漢市場公司",
-      "previousShares": 20500,
-      "currentShares": 33521,
-      "previousWeight": 2.03,
-      "currentWeight": 4.79,
-      "sharesDelta": 13021,
-      "weightDelta": 2.7600000000000002
-    },
-    {
-      "code": "ROKU US",
-      "name": "Roku Inc",
-      "previousShares": 31458,
-      "currentShares": 33025,
-      "previousWeight": 5.02,
-      "currentWeight": 7.27,
-      "sharesDelta": 1567,
-      "weightDelta": 2.25
-    },
-    {
-      "code": "VCYT US",
-      "name": "Veracyte公司",
-      "previousShares": 22281,
-      "currentShares": 28127,
-      "previousWeight": 1.19,
-      "currentWeight": 2.04,
-      "sharesDelta": 5846,
-      "weightDelta": 0.8500000000000001
+      "code": "CRCL US",
+      "name": "Circle Internet Group Inc",
+      "previousShares": 10393,
+      "previousWeight": 1.91,
+      "sharesDelta": -10393,
+      "weightDelta": -1.91
     },
     {
       "code": "ILMN US",
       "name": "伊魯米納公司",
-      "previousShares": 9453,
-      "currentShares": 9784,
-      "previousWeight": 1.72,
-      "currentWeight": 2.41,
-      "sharesDelta": 331,
-      "weightDelta": 0.6900000000000002
-    },
-    {
-      "code": "NTLA US",
-      "name": "英特利亞治療公司",
-      "previousShares": 39350,
-      "currentShares": 60943,
-      "previousWeight": 0.64,
-      "currentWeight": 1.13,
-      "sharesDelta": 21593,
-      "weightDelta": 0.4899999999999999
-    }
-  ],
-  "decreased": [
-    {
-      "code": "CRCL US",
-      "name": "Circle Internet Group Inc",
-      "previousShares": 40349,
-      "currentShares": 26054,
-      "previousWeight": 5.78,
-      "currentWeight": 3.11,
-      "sharesDelta": -14295,
-      "weightDelta": -2.6700000000000004
-    },
-    {
-      "code": "BWXT US",
-      "name": "BWX科技股份有限公司",
-      "previousShares": 10526,
-      "currentShares": 1113,
-      "previousWeight": 2.73,
-      "currentWeight": 0.33,
-      "sharesDelta": -9413,
-      "weightDelta": -2.4
-    },
-    {
-      "code": "AMD US",
-      "name": "超微半導體公司",
-      "previousShares": 12244,
-      "currentShares": 11282,
-      "previousWeight": 6.63,
-      "currentWeight": 8.85,
-      "sharesDelta": -962,
-      "weightDelta": 2.2199999999999998
-    },
-    {
-      "code": "P US",
-      "name": "愛惠浦公司",
-      "previousShares": 17065,
-      "currentShares": 2125,
-      "previousWeight": 1.69,
-      "currentWeight": 0.24,
-      "sharesDelta": -14940,
-      "weightDelta": -1.45
-    },
-    {
-      "code": "COIN US",
-      "name": "比特幣基地全球公司",
-      "previousShares": 20000,
-      "currentShares": 14423,
-      "previousWeight": 4.87,
-      "currentWeight": 3.53,
-      "sharesDelta": -5577,
-      "weightDelta": -1.3400000000000003
-    },
-    {
-      "code": "TWST US",
-      "name": "Twist Bioscience Corp",
-      "previousShares": 36271,
-      "currentShares": 30144,
-      "previousWeight": 2.32,
-      "currentWeight": 3.52,
-      "sharesDelta": -6127,
-      "weightDelta": 1.2000000000000002
-    },
-    {
-      "code": "PLTR US",
-      "name": "帕蘭提爾科技公司",
-      "previousShares": 33810,
-      "currentShares": 23886,
-      "previousWeight": 5.87,
-      "currentWeight": 4.69,
-      "sharesDelta": -9924,
-      "weightDelta": -1.1799999999999997
+      "previousShares": 1329,
+      "previousWeight": 1.15,
+      "sharesDelta": -1329,
+      "weightDelta": -1.15
     },
     {
       "code": "BMNR US",
       "name": "BitMine Immersion Technologi",
-      "previousShares": 53552,
-      "currentShares": 8440,
-      "previousWeight": 1.29,
-      "currentWeight": 0.21,
-      "sharesDelta": -45112,
-      "weightDelta": -1.08
+      "previousShares": 11433,
+      "previousWeight": 0.58,
+      "sharesDelta": -11433,
+      "weightDelta": -0.58
     },
     {
-      "code": "META US",
-      "name": "Meta平台公司",
-      "previousShares": 2592,
-      "currentShares": 1147,
-      "previousWeight": 2.04,
-      "currentWeight": 1,
-      "sharesDelta": -1445,
-      "weightDelta": -1.04
-    },
-    {
-      "code": "BLSH US",
-      "name": "Bullish",
-      "previousShares": 32120,
-      "currentShares": 10335,
-      "previousWeight": 1.47,
-      "currentWeight": 0.43,
-      "sharesDelta": -21785,
-      "weightDelta": -1.04
-    },
-    {
-      "code": "TXG US",
-      "name": "10X Genomics Inc",
-      "previousShares": 126095,
-      "currentShares": 100188,
-      "previousWeight": 3.48,
-      "currentWeight": 4.43,
-      "sharesDelta": -25907,
-      "weightDelta": 0.9499999999999997
-    },
-    {
-      "code": "XYZ US",
-      "name": "布洛克公司",
-      "previousShares": 30344,
-      "currentShares": 16952,
-      "previousWeight": 2.76,
-      "currentWeight": 1.81,
-      "sharesDelta": -13392,
-      "weightDelta": -0.9499999999999997
-    },
-    {
-      "code": "TSLA US",
-      "name": "特斯拉公司",
-      "previousShares": 16730,
-      "currentShares": 15675,
-      "previousWeight": 8.81,
-      "currentWeight": 9.76,
-      "sharesDelta": -1055,
-      "weightDelta": 0.9499999999999993
-    },
-    {
-      "code": "BABA US",
-      "name": "阿里巴巴",
-      "previousShares": 6114,
-      "currentShares": 644,
-      "previousWeight": 1.05,
-      "currentWeight": 0.11,
-      "sharesDelta": -5470,
-      "weightDelta": -0.9400000000000001
+      "code": "SOFI US",
+      "name": "SoFi Technologies Inc",
+      "previousShares": 2775,
+      "previousWeight": 0.15,
+      "sharesDelta": -2775,
+      "weightDelta": -0.15
     },
     {
       "code": "TER US",
       "name": "泰瑞達公司",
-      "previousShares": 9266,
-      "currentShares": 4717,
-      "previousWeight": 3.82,
-      "currentWeight": 2.92,
-      "sharesDelta": -4549,
-      "weightDelta": -0.8999999999999999
-    },
+      "previousShares": 66,
+      "previousWeight": 0.06,
+      "sharesDelta": -66,
+      "weightDelta": -0.06
+    }
+  ],
+  "increased": [
     {
       "code": "TSM US",
       "name": "台積電",
-      "previousShares": 6994,
-      "currentShares": 6630,
-      "previousWeight": 3.56,
-      "currentWeight": 4.31,
-      "sharesDelta": -364,
-      "weightDelta": 0.7499999999999996
+      "previousShares": 1955,
+      "currentShares": 2974,
+      "previousWeight": 2.87,
+      "currentWeight": 4.32,
+      "sharesDelta": 1019,
+      "weightDelta": 1.4500000000000002
     },
     {
-      "code": "SHOP US",
-      "name": "Shopify公司",
-      "previousShares": 27949,
-      "currentShares": 26495,
-      "previousWeight": 3.68,
-      "currentWeight": 4.4,
-      "sharesDelta": -1454,
-      "weightDelta": 0.7200000000000002
+      "code": "ESLT US",
+      "name": "埃爾比系統公司",
+      "previousShares": 239,
+      "currentShares": 535,
+      "previousWeight": 0.72,
+      "currentWeight": 1.94,
+      "sharesDelta": 296,
+      "weightDelta": 1.22
     },
     {
-      "code": "DE US",
-      "name": "迪爾",
-      "previousShares": 1791,
-      "currentShares": 872,
-      "previousWeight": 1.3,
-      "currentWeight": 0.77,
-      "sharesDelta": -919,
-      "weightDelta": -0.53
-    },
-    {
-      "code": "NTRA US",
-      "name": "那提拉公司",
-      "previousShares": 8000,
-      "currentShares": 7584,
-      "previousWeight": 1.98,
-      "currentWeight": 2.47,
-      "sharesDelta": -416,
-      "weightDelta": 0.4900000000000002
-    },
-    {
-      "code": "CCJ US",
-      "name": "卡梅科公司",
-      "previousShares": 6000,
-      "currentShares": 2768,
-      "previousWeight": 0.81,
-      "currentWeight": 0.43,
-      "sharesDelta": -3232,
-      "weightDelta": -0.38000000000000006
-    },
-    {
-      "code": "TEM US",
-      "name": "Tempus AI Inc",
-      "previousShares": 26368,
-      "currentShares": 15715,
-      "previousWeight": 1.48,
-      "currentWeight": 1.15,
-      "sharesDelta": -10653,
-      "weightDelta": -0.33000000000000007
-    },
-    {
-      "code": "CRSP US",
-      "name": "CRISPR治療公司",
-      "previousShares": 54223,
-      "currentShares": 47988,
-      "previousWeight": 3.39,
-      "currentWeight": 3.66,
-      "sharesDelta": -6235,
-      "weightDelta": 0.27
-    },
-    {
-      "code": "CRWV US",
-      "name": "CoreWeave Inc",
-      "previousShares": 15887,
-      "currentShares": 15060,
-      "previousWeight": 2.12,
-      "currentWeight": 2.32,
-      "sharesDelta": -827,
-      "weightDelta": 0.19999999999999973
-    },
-    {
-      "code": "BEAM US",
-      "name": "光束治療公司",
-      "previousShares": 99465,
-      "currentShares": 81347,
-      "previousWeight": 3.43,
-      "currentWeight": 3.62,
-      "sharesDelta": -18118,
-      "weightDelta": 0.18999999999999995
-    },
-    {
-      "code": "NVDA US",
-      "name": "輝達",
-      "previousShares": 11846,
-      "currentShares": 11230,
-      "previousWeight": 3.39,
-      "currentWeight": 3.53,
-      "sharesDelta": -616,
-      "weightDelta": 0.13999999999999968
+      "code": "PLTR US",
+      "name": "帕蘭提爾科技公司",
+      "previousShares": 5649,
+      "currentShares": 5649,
+      "previousWeight": 4.12,
+      "currentWeight": 5.11,
+      "sharesDelta": 0,
+      "weightDelta": 0.9900000000000002
     },
     {
       "code": "AVGO US",
       "name": "博通公司",
-      "previousShares": 3039,
-      "currentShares": 2881,
-      "previousWeight": 1.64,
-      "currentWeight": 1.69,
-      "sharesDelta": -158,
-      "weightDelta": 0.050000000000000044
+      "previousShares": 879,
+      "currentShares": 1216,
+      "previousWeight": 1.14,
+      "currentWeight": 2.04,
+      "sharesDelta": 337,
+      "weightDelta": 0.9000000000000001
+    },
+    {
+      "code": "META US",
+      "name": "Meta平台公司",
+      "previousShares": 1716,
+      "currentShares": 1716,
+      "previousWeight": 4.4,
+      "currentWeight": 5.15,
+      "sharesDelta": 0,
+      "weightDelta": 0.75
+    },
+    {
+      "code": "AMD US",
+      "name": "超微半導體公司",
+      "previousShares": 2360,
+      "currentShares": 2523,
+      "previousWeight": 4.37,
+      "currentWeight": 5.08,
+      "sharesDelta": 163,
+      "weightDelta": 0.71
     },
     {
       "code": "AMZN US",
       "name": "亞馬遜公司",
-      "previousShares": 8436,
-      "currentShares": 7997,
-      "previousWeight": 2.87,
-      "currentWeight": 2.92,
-      "sharesDelta": -439,
-      "weightDelta": 0.04999999999999982
+      "previousShares": 4823,
+      "currentShares": 4823,
+      "previousWeight": 5.03,
+      "currentWeight": 5.58,
+      "sharesDelta": 0,
+      "weightDelta": 0.5499999999999998
+    },
+    {
+      "code": "NET US",
+      "name": "Cloudflare公司",
+      "previousShares": 1771,
+      "currentShares": 1771,
+      "previousWeight": 2.79,
+      "currentWeight": 3.14,
+      "sharesDelta": 0,
+      "weightDelta": 0.3500000000000001
+    },
+    {
+      "code": "BWXT US",
+      "name": "BWX科技股份有限公司",
+      "previousShares": 1131,
+      "currentShares": 1437,
+      "previousWeight": 0.61,
+      "currentWeight": 0.84,
+      "sharesDelta": 306,
+      "weightDelta": 0.22999999999999998
+    },
+    {
+      "code": "TSLA US",
+      "name": "特斯拉公司",
+      "previousShares": 5293,
+      "currentShares": 5342,
+      "previousWeight": 8.92,
+      "currentWeight": 8.8,
+      "sharesDelta": 49,
+      "weightDelta": -0.11999999999999922
+    },
+    {
+      "code": "RKLB US",
+      "name": "火箭實驗室美國公司",
+      "previousShares": 6312,
+      "currentShares": 6879,
+      "previousWeight": 1.45,
+      "currentWeight": 1.56,
+      "sharesDelta": 567,
+      "weightDelta": 0.1100000000000001
+    },
+    {
+      "code": "GOOG US",
+      "name": "Alphabet公司 Class C",
+      "previousShares": 3073,
+      "currentShares": 3073,
+      "previousWeight": 3.55,
+      "currentWeight": 3.64,
+      "sharesDelta": 0,
+      "weightDelta": 0.0900000000000003
+    },
+    {
+      "code": "SNOW US",
+      "name": "Snowflake公司",
+      "previousShares": 476,
+      "currentShares": 476,
+      "previousWeight": 0.57,
+      "currentWeight": 0.62,
+      "sharesDelta": 0,
+      "weightDelta": 0.050000000000000044
+    },
+    {
+      "code": "TDY US",
+      "name": "得立達科技公司",
+      "previousShares": 181,
+      "currentShares": 181,
+      "previousWeight": 0.5,
+      "currentWeight": 0.51,
+      "sharesDelta": 0,
+      "weightDelta": 0.010000000000000009
+    }
+  ],
+  "decreased": [
+    {
+      "code": "CRSP US",
+      "name": "CRISPR治療公司",
+      "previousShares": 12194,
+      "currentShares": 6386,
+      "previousWeight": 2.31,
+      "currentWeight": 1.06,
+      "sharesDelta": -5808,
+      "weightDelta": -1.25
+    },
+    {
+      "code": "XYZ US",
+      "name": "布洛克公司",
+      "previousShares": 9207,
+      "currentShares": 5849,
+      "previousWeight": 2.91,
+      "currentWeight": 1.8,
+      "sharesDelta": -3358,
+      "weightDelta": -1.11
+    },
+    {
+      "code": "LLY US",
+      "name": "禮來公司",
+      "previousShares": 358,
+      "currentShares": 177,
+      "previousWeight": 2.09,
+      "currentWeight": 1.01,
+      "sharesDelta": -181,
+      "weightDelta": -1.0799999999999998
     },
     {
       "code": "GOOGL US",
       "name": "Alphabet公司 Class A",
-      "previousShares": 2595,
-      "currentShares": 2460,
-      "previousWeight": 1.32,
-      "currentWeight": 1.36,
-      "sharesDelta": -135,
-      "weightDelta": 0.040000000000000036
+      "previousShares": 1389,
+      "currentShares": 509,
+      "previousWeight": 1.63,
+      "currentWeight": 0.61,
+      "sharesDelta": -880,
+      "weightDelta": -1.02
     },
     {
-      "code": "CERS US",
-      "name": "Cerus公司",
-      "previousShares": 40375,
-      "currentShares": 38274,
-      "previousWeight": 0.13,
-      "currentWeight": 0.15,
-      "sharesDelta": -2101,
-      "weightDelta": 0.01999999999999999
+      "code": "SHOP US",
+      "name": "Shopify公司",
+      "previousShares": 8253,
+      "currentShares": 7472,
+      "previousWeight": 4.8,
+      "currentWeight": 5.59,
+      "sharesDelta": -781,
+      "weightDelta": 0.79
+    },
+    {
+      "code": "NTLA US",
+      "name": "英特利亞治療公司",
+      "previousShares": 32862,
+      "currentShares": 18701,
+      "previousWeight": 1.5,
+      "currentWeight": 0.75,
+      "sharesDelta": -14161,
+      "weightDelta": -0.75
+    },
+    {
+      "code": "SPCX US",
+      "name": "太空探索科技公司",
+      "previousShares": 15108,
+      "currentShares": 13757,
+      "previousWeight": 8.18,
+      "currentWeight": 8.85,
+      "sharesDelta": -1351,
+      "weightDelta": 0.6699999999999999
+    },
+    {
+      "code": "BEAM US",
+      "name": "光束治療公司",
+      "previousShares": 15480,
+      "currentShares": 10908,
+      "previousWeight": 1.76,
+      "currentWeight": 1.23,
+      "sharesDelta": -4572,
+      "weightDelta": -0.53
+    },
+    {
+      "code": "RXRX US",
+      "name": "利可迅生技公司",
+      "previousShares": 82918,
+      "currentShares": 46808,
+      "previousWeight": 1.09,
+      "currentWeight": 0.58,
+      "sharesDelta": -36110,
+      "weightDelta": -0.5100000000000001
+    },
+    {
+      "code": "CRWD US",
+      "name": "Crowdstrike控股公司",
+      "previousShares": 1512,
+      "currentShares": 1014,
+      "previousWeight": 1.66,
+      "currentWeight": 1.17,
+      "sharesDelta": -498,
+      "weightDelta": -0.49
+    },
+    {
+      "code": "NTRA US",
+      "name": "那提拉公司",
+      "previousShares": 1061,
+      "currentShares": 806,
+      "previousWeight": 1.33,
+      "currentWeight": 1.06,
+      "sharesDelta": -255,
+      "weightDelta": -0.27
+    },
+    {
+      "code": "TWST US",
+      "name": "Twist Bioscience Corp",
+      "previousShares": 7108,
+      "currentShares": 6671,
+      "previousWeight": 3.21,
+      "currentWeight": 3.41,
+      "sharesDelta": -437,
+      "weightDelta": 0.20000000000000018
+    },
+    {
+      "code": "TEM US",
+      "name": "Tempus AI Inc",
+      "previousShares": 18102,
+      "currentShares": 16411,
+      "previousWeight": 4.68,
+      "currentWeight": 4.52,
+      "sharesDelta": -1691,
+      "weightDelta": -0.16000000000000014
+    },
+    {
+      "code": "MSFT US",
+      "name": "微軟",
+      "previousShares": 2229,
+      "currentShares": 2153,
+      "previousWeight": 4.11,
+      "currentWeight": 4.23,
+      "sharesDelta": -76,
+      "weightDelta": 0.1200000000000001
+    },
+    {
+      "code": "TXG US",
+      "name": "10X Genomics Inc",
+      "previousShares": 11168,
+      "currentShares": 9347,
+      "previousWeight": 2.78,
+      "currentWeight": 2.86,
+      "sharesDelta": -1821,
+      "weightDelta": 0.08000000000000007
+    },
+    {
+      "code": "WGS US",
+      "name": "GeneDx控股公司",
+      "previousShares": 2064,
+      "currentShares": 2064,
+      "previousWeight": 0.51,
+      "currentWeight": 0.43,
+      "sharesDelta": 0,
+      "weightDelta": -0.08000000000000002
+    },
+    {
+      "code": "HOOD US",
+      "name": "羅賓漢市場公司",
+      "previousShares": 7320,
+      "currentShares": 7037,
+      "previousWeight": 2.07,
+      "currentWeight": 2.1,
+      "sharesDelta": -283,
+      "weightDelta": 0.03000000000000025
+    },
+    {
+      "code": "HEI US",
+      "name": "HEICO公司",
+      "previousShares": 644,
+      "currentShares": 644,
+      "previousWeight": 0.97,
+      "currentWeight": 0.95,
+      "sharesDelta": 0,
+      "weightDelta": -0.020000000000000018
+    },
+    {
+      "code": "DE US",
+      "name": "迪爾",
+      "previousShares": 181,
+      "currentShares": 181,
+      "previousWeight": 0.5,
+      "currentWeight": 0.48,
+      "sharesDelta": 0,
+      "weightDelta": -0.020000000000000018
+    },
+    {
+      "code": "BLSH US",
+      "name": "Bullish",
+      "previousShares": 7775,
+      "currentShares": 5634,
+      "previousWeight": 0.56,
+      "currentWeight": 0.55,
+      "sharesDelta": -2141,
+      "weightDelta": -0.010000000000000009
     }
   ],
   "summary": {
     "comparisonReady": true,
-    "addedCount": 4,
-    "removedCount": 3,
-    "increasedCount": 5,
-    "decreasedCount": 29,
-    "totalChangeCount": 41
+    "addedCount": 2,
+    "removedCount": 6,
+    "increasedCount": 14,
+    "decreasedCount": 20,
+    "totalChangeCount": 42
   }
 }
