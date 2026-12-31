@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildDisclosures, parseDisclosure, todayReports } from './event-disclosures.mjs';
+import { refreshDisclosures, buildDisclosures, parseDisclosure, todayReports } from './event-disclosures.mjs';
 import { buildStockEventPerformance } from '../../src/lib/stockEventPerformance.js';
 import { buildEventPerformanceOverview } from '../../src/lib/eventStats.js';
 import { buildFavoriteWatchboard, priceLabel } from '../../src/lib/watchboard.js';
@@ -77,4 +77,14 @@ test('watchboard pairs the selected price with its date and does not mix live an
   assert.equal(priceLabel(item.priceDate, item.priceDate), '收盤價');
   assert.equal(priceLabel(item.priceDate), '參考價');
   assert.equal(buildFavoriteWatchboard([item], quotes, snapshot.marketDate).rows[0].close, 50);
+});
+
+test('archived announcements remain available when today’s MOPS response has an incorrect day', async () => {
+  const result = await refreshDisclosures({
+    today:'2026-10-09', previous:[buildDisclosures({today:'2026-10-08',rows:[revenue]})],
+    request:async (_,opts)=>({ok:true,json:async()=>({code:200,result:{data:[]},
+      datetime:JSON.parse(opts.body).marketKind==='sii'?'115/10/09 15:00:00':'115/10/08 09:00:00'})})
+  });
+  assert.deepEqual(result.missingDatasets,['上櫃公告']);
+  assert.equal(result.byCode['2330'][0].date,'2026-10-08');
 });

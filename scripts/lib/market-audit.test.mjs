@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { verifiesPcfDateCorrection, recoverMarketDays, mergeStored, markGaps, compactSearch, scanSummary } from './market-audit.mjs';
+import { recordSourceChecks, verifiesPcfDateCorrection, recoverMarketDays, mergeStored, markGaps, compactSearch, scanSummary } from './market-audit.mjs';
 import { marketStatus, describeSources } from '../../src/lib/marketStatus.js';
 import { collectResearch, normalizeRelease, parseAdjustments, backfillReleases } from './official-research.mjs';
 import { buildThemeHistoryOverview } from '../../src/lib/themeHistory.js';
@@ -101,4 +101,12 @@ test('legacy PCF dates require a matching dated portfolio and can only be correc
   }
   assert.equal(verifiesPcfDateCorrection({...old,sourceHealth:{retrievalTransport}},next,prev),false);
   assert.equal(verifiesPcfDateCorrection(old,next,null),false);
+});
+
+test('retain last passing time on a cached response, missing feed or failed refresh', () => {
+  const before = '2026-12-30T09:00:00Z', now = '2026-12-31T01:15:00Z';
+  const sources = { a: {status:'healthy'}, b:{status:'healthy',cacheHit:true,fetchedAt:before},
+    c:{status:'partial'},d:{status:'unavailable'} };
+  recordSourceChecks(sources,{ c:{lastSuccessAt:before} },now);
+  assert.deepEqual(Object.values(sources).map(s=>s.lastSuccessAt),[now,before,before,null]);
 });

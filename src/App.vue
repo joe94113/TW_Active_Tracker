@@ -715,7 +715,9 @@ watch(
       <div class="source-grid">
         <article v-for="row in sourceRows" :key="row.key">
           <strong>{{ row.label }}</strong><span :class="{ delayed: row.status !== 'healthy' }">{{ row.text }}</span>
-          <time>{{ row.date || '各檔不同' }}</time><small>{{ row.note || row.source }}</small>
+          <time>{{ row.date || '各檔不同' }}</time><small>{{ row.source }}</small>
+          <small v-if="row.note" class="source-detail">{{ row.note }}</small>
+          <small v-if="row.lastSuccessAt" class="source-detail">最近通過檢查 {{ formatGeneratedAt(row.lastSuccessAt) }}</small>
         </article>
       </div>
       <p v-if="manifest?.historyGaps?.radar?.missing?.length">選股歷史缺 {{ manifest.historyGaps.radar.missing.length }} 個交易日，從 {{ manifest.historyGaps.radar.consecutiveFrom }} 起有連續紀錄。</p>
@@ -926,5 +928,6 @@ watch(
 .source-grid article { display:grid; grid-template-columns:auto 1fr; align-items:center; gap:3px 10px; padding:9px 0; border-top:1px solid var(--ir-line); }
 .source-grid span, .source-grid small { text-align:right; overflow-wrap:anywhere; color:var(--ir-brand); }
 .source-grid small { color:var(--ir-soft); }
+.source-grid .source-detail { grid-column: 1 / -1; text-align:left; }
 .source-grid .delayed { color:var(--ir-up, #b34620); font-weight:700; }
 </style>

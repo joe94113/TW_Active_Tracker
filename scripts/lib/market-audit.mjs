@@ -27,6 +27,17 @@ export function compactSearch(search) {
   }));
 }
 
+// Record the time our source checks last passed. A successful cache read
+// must not reset the clock of the corresponding live data source.
+export function recordSourceChecks(health, previous, checkedAt) {
+  for (const [key, source] of Object.entries(health)) {
+    if (!source) continue;
+    const prior = previous?.[key]?.lastSuccessAt;
+    const available = source.status === 'healthy' && !source.cacheHit;
+    source.lastSuccessAt = available ? checkedAt : prior ?? source.fetchedAt ?? null;
+  }
+}
+
 export function scanSummary(radar) {
   return {
     marketDate: radar?.marketDate,

@@ -58,6 +58,8 @@ const displayDate = computed(() => {
 const freshnessLabel = computed(() => {
   if (freshness.value.isStale) return '歷史回看';
   if (freshness.value.isWarning) return '等待更新';
+  if (freshness.value.daysOld === null) return '資料整理中';
+  if (freshness.value.daysOld > 0) return freshness.value.mode === 'carry' ? '休市沿用' : '前一日資料';
   return '今日資料';
 });
 

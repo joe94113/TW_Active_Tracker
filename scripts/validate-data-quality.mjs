@@ -90,11 +90,15 @@ async function loadDataDirectory(dataDir) {
     ? await readJson(path.join(dataDir, 'radar', 'potential.json')) : null;
   const search = manifest?.stockSearchPath
     ? await readJson(path.join(dataDir, 'stocks', 'search.json')) : null;
+  const compact = manifest?.compactSearchPath
+    ? await readJson(path.join(dataDir,'stocks','compact.json')) : null;
+  const histories = manifest?.historyGaps ? await Promise.all(['radar','topics'].map(dir =>
+    readJson(path.join(dataDir,dir,'history.json')))) : [];
   const fund = manifest?.latestOverview?.find(x => x.code === '00990A');
   const previous = fund?.sourceHealth?.retrievalTransport === 'yuanta-pcf-valuation'
     ? await readJson(path.join(dataDir, 'etfs', fund.code, 'previous.json')).catch(() => null)
     : null;
-  return { manifest, dashboard, stockIndex, potential, search, previous };
+  return { manifest, dashboard, stockIndex, potential, search, previous, compact, histories };
 }
 
 function buildMetrics({ manifest, dashboard, stockIndex = null, previous = null }, source) {
@@ -250,6 +254,21 @@ function validateStructure(data) {
     const codes = new Set(Array.isArray(data.search) ? data.search.map(row => row.code) : []);
     if (codes.size < radar?.coverage?.total * 0.9 || codes.size < 1500) {
       errors.push('Stock search coverage fell to ' + codes.size + ' symbols. Verify both TWSE and TPEx quotes.');
+    }
+    if (manifest.compactSearchPath) {
+      const compact = new Set(data.compact?.map(row => row.code));
+      if (data.compact?.length !== codes.size || compact.size !== codes.size || Array.from(codes).some(code => !compact.has(code))) {
+        errors.push('Compact stock search must include every symbol from the complete index exactly once.');
+      }
+    }
+    for (const [index, history] of data.histories.entries()) {
+      const key = index === 0 ? 'radar' : 'themes';
+      const missing = manifest.historyGaps[key]?.missing;
+      if (!Array.isArray(missing) || JSON.stringify(history?.gaps?.missing) !== JSON.stringify(missing) ||
+          history?.snapshots?.some(row => missing.includes(row.marketDate)) ||
+          history?.marketSessions?.some(row => !missing.includes(row.date) || !(row.index > 0 && row.shares > 0 && row.turnover > 0))) {
+        errors.push('History missing-session metadata or restored index data are inconsistent for ' + key + '.');
+      }
     }
     const closeDate = marketOverview?.盤後資料日期 ?? marketOverview?.資料日期;
     const completed = Array.isArray(marketOverview?.近五日節奏)

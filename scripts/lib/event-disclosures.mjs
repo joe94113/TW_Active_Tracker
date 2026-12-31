@@ -81,6 +81,7 @@ export function buildDisclosures({ previous = [], rows = [], today }) {
 }
 
 export async function refreshDisclosures({ today, rows, previous, request = fetch }) {
+  const missingDatasets = [];
   const reports = await Promise.all(['sii', 'otc'].map(async marketKind => {
     try {
       const response = await request(reportUrl, {
@@ -88,11 +89,17 @@ export async function refreshDisclosures({ today, rows, previous, request = fetc
         body: JSON.stringify({ count: '0', marketKind }), signal: AbortSignal.timeout(12000),
       });
       if (!response.ok) throw Error('HTTP ' + response.status);
-      return todayReports(await response.json(), today);
+      const body = await response.json();
+      const [date, time] = String(body?.datetime).split(' ');
+      if (body?.code !== 200 || toDate(date) !== today || !time || !Array.isArray(body.result?.data)) {
+        throw new Error('報表日期或欄位不符');
+      }
+      return todayReports(body, today);
     } catch (error) {
+      missingDatasets.push(marketKind === 'sii' ? '上市公告' : '上櫃公告');
       console.warn('[公告] ' + marketKind + ' 當日報表未取得，保留歷史公告。' + error.message);
       return [];
     }
   }));
-  return buildDisclosures({ today, rows: [...(rows ?? []), ...reports.flat()], previous });
+  return { ...buildDisclosures({ today, rows: [...(rows ?? []), ...reports.flat()], previous }), missingDatasets };
 }

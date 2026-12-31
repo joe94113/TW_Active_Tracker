@@ -37,7 +37,7 @@ import { buildGlobalMarketsDashboard, GLOBAL_MARKET_SYMBOLS } from './lib/global
 import { buildSelectionRadar } from './lib/selection-radar.mjs';
 import { buildEntryRadar } from './lib/entry-radar.mjs';
 import { fetchReleases, collectResearch, backfillReleases } from './lib/official-research.mjs';
-import { mergeStored, markGaps, compactSearch, scanSummary, recoverMarketDays } from './lib/market-audit.mjs';
+import { recordSourceChecks, mergeStored, markGaps, compactSearch, scanSummary, recoverMarketDays } from './lib/market-audit.mjs';
 import { closedBenchmark, refreshPotentialRadar } from './lib/potential-pipeline.mjs';
 import { refreshSerenityIfNeeded, usableSerenity } from './lib/serenity-refresh.mjs';
 import { misTradePrice } from '../src/lib/misTrade.js';
@@ -7248,7 +7248,8 @@ async function main() {
     releases: dailyReleases.health,
     disclosures: {
       source: '公開資訊觀測站', dataDate: Object.values(disclosures.byCode).flat().map(r => r.date).sort().at(-1) ?? null,
-      status: Object.keys(disclosures.byCode).length ? 'healthy' : 'unavailable',
+      status: !Object.keys(disclosures.byCode).length ? 'unavailable' : disclosures.missingDatasets.length ? 'partial' : 'healthy',
+      missingDatasets: disclosures.missingDatasets,
       count: Object.keys(disclosures.byCode).length,
     },
     highDividend: {
@@ -7259,9 +7260,11 @@ async function main() {
     potential: {
       status: candidateRadar?.marketDate === 市場總覽.盤後資料日期 ? 'healthy' : 'stale',
       dataDate: candidateRadar?.marketDate, source: 'TWSE / TPEx',
+      cacheHit: candidateRadar?.generatedAt !== 產生時間, fetchedAt: candidateRadar?.generatedAt,
     },
     tdcc: TDCC來源健康,
   };
+  recordSourceChecks(資料來源健康, 既有儀表板?.sourceHealth, new Date().toISOString());
   const 有降級資料來源 = Object.values(資料來源健康).some((item) => item?.status !== 'healthy');
   const dashboard = {
     appName: '台股主動通',
