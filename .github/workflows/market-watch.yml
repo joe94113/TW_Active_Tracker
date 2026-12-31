@@ -1,0 +1,69 @@
+name: Check market refresh
+on:
+  schedule:
+    - cron: '13,43 2-5 * * 1-5'
+    - cron: '33 6-13 * * 1-5'
+  workflow_run:
+    workflows: ["Send Close Notifications"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: market-freshness-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check production timestamp and recover a missed run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          node --input-type=module - <<'NODE'
+          const base = 'https://api.github.com/repos/' + process.env.GITHUB_REPOSITORY + '/actions/workflows/refresh-data.yml';
+          const headers = { authorization:'Bearer ' + process.env.GH_TOKEN, 'Content-Type':'application/json' };
+          async function github(path, options) {
+            const response = await fetch(base + path, {headers, redirect:'error', ...options});
+            if (!response.ok) throw new Error('Workflow API ' + response.status);
+            return response.status === 204 ? null : response.json();
+          }
+          const now = Date.now();
+          const taipei = new Date(now + 8 * 3600_000);
+          const hour = taipei.getUTCHours();
+          const manual = process.env.EVENT === 'workflow_dispatch';
+          // A manual probe can only reach the non-publishing verification branch.
+          if (!manual && (taipei.getUTCDay() % 6 === 0 || hour < 9 || hour > 22)) process.exit(0);
+          const url = 'https://joe94113.github.io/TW_Active_Tracker/data/manifest.json?health=' + now;
+          const result = await fetch(url, {signal:AbortSignal.timeout(15000)});
+          if (!result.ok) throw new Error('Production manifest ' + result.status);
+          const data = await result.json();
+          const verify = manual || !data.compactSearchPath;
+          if (!verify && hour === 14 && taipei.getUTCMinutes() < 55) process.exit(0);
+          const ref = verify ? 'codex/verify-market-schedule' : 'main';
+          const age = Math.floor((now - Date.parse(data.generatedAt)) / 60000);
+          const workflow = await github('');
+          if (!Number.isFinite(age) || age < -2 || workflow.state !== 'active') throw new Error('Invalid release time or refresh workflow disabled');
+          const {workflow_runs:runs} = await github('/runs?branch=' + encodeURIComponent(ref) + '&per_page=8');
+          const threshold = hour < 14 ? 45 : 85;
+          console.log('Taipei time',taipei.toISOString().slice(0,16),'release age in minutes',age,'target',ref);
+          if (!verify && age < threshold) process.exit(0);
+          if (runs.some(run => run.status !== 'completed')) {
+            console.log('Refresh already queued or running');
+            process.exit(0);
+          }
+          if (!verify && now - Date.parse(runs[0]?.created_at) < 25 * 60000) {
+            console.log('::warning::Recent refresh is still propagating or failed. Check the next observation.');
+            process.exit(0);
+          }
+          if (!verify) console.log('::warning::Market refresh overdue. Retrying the validated workflow without notifications.');
+          await github('/dispatches', {method:'POST',body:JSON.stringify({ref})});
+          console.log('Refresh requested',ref);
+          NODE
