@@ -1993,7 +1993,7 @@ async function cleanupLegacyHistoryFiles(code) {
   await rm(path.join(etfDir, 'snapshots'), { recursive: true, force: true });
 }
 
-async function updateSingleEtf(etf, deployedCacheOptions = {}) {
+export async function updateSingleEtf(etf, deployedCacheOptions = {}) {
   const etfDir = path.join(ETF資料目錄, etf.code);
   const latestPath = path.join(etfDir, 'latest.json');
   const previousPath = path.join(etfDir, 'previous.json');
@@ -2017,27 +2017,42 @@ async function updateSingleEtf(etf, deployedCacheOptions = {}) {
     );
     snapshot = { ...snapshot, disclosureDate };
   } catch (error) {
-    const [cachedLatest, cachedPrevious] = await Promise.all([
+    // The deployed reader can itself fall back to checkout. Prefer checkout on tied dates.
+    const results = await Promise.allSettled([
+      readJsonIfExists(latestPath),
+      readJsonIfExists(previousPath),
       readDeployedOrLocalJson(`${deployedBasePath}/latest.json`, deployedCacheOptions),
       readDeployedOrLocalJson(`${deployedBasePath}/previous.json`, deployedCacheOptions),
     ]);
+    const candidates = results.flatMap((result, index) => {
+      if (result.status !== 'fulfilled') return [];
+      const value = result.value;
+      if (value?.code !== etf.code || !Array.isArray(value.holdings) || !value.holdings.length) return [];
+      const cached = getUsableCachedSnapshot(usable(value), taipeiToday);
+      if (!cached) return [];
+      return [{
+        snapshot: cached,
+        source: index < 2 ? 'checkout-cache' : 'deployed-cache',
+        file: index % 2 === 0 ? 'latest' : 'previous',
+      }];
+    }).sort((a, b) => b.snapshot.disclosureDate.localeCompare(a.snapshot.disclosureDate));
+    const best = candidates[0];
+    const prior = candidates.find(item => item.snapshot.disclosureDate < best.snapshot.disclosureDate);
     const fallback = selectCacheFallback({
-      latest: usable(cachedLatest),
-      previous: usable(cachedPrevious),
+      latest: best?.snapshot,
+      previous: prior?.snapshot,
       today: taipeiToday,
     });
 
     if (fallback) {
       const reason = error instanceof Error ? error.message : String(error);
-      const cacheNote = fallback.selected === 'previous'
-        ? `${reason}；latest 快取日期無效，改用 previous 快取`
-        : reason;
+      const cacheNote = `${reason}，沿用 ${best.source} ${best.file} ${fallback.snapshot.disclosureDate}`;
       const fallbackSnapshot = {
         ...fallback.snapshot,
         stale: true,
         sourceHealth: {
           status: 'stale',
-          source: 'deployed-cache',
+          source: best.source,
           dataDate: fallback.snapshot.disclosureDate,
           reason: cacheNote,
         },
@@ -3678,9 +3693,16 @@ async function fetchMarketOverview(優先日期 = null, 既有市場總覽 = nul
   const 上市個股 = stockRows
     .filter((item) => isCommonStockCode(item.Code))
     .map(buildListedStockMarketData);
-  const 上櫃個股 = (tpexDailyRows ?? [])
-    .filter((item) => isCommonStockCode(item.SecuritiesCompanyCode))
-    .map(buildTpexStockMarketData);
+  const 盤後資料日期 = 最新大盤.日期 ?? 指數卡片[0]?.日期 ?? null;
+  const { resolveTpexDailyQuotes } = await import('./lib/tpex-daily-quotes.mjs');
+  const 上櫃行情 = await resolveTpexDailyQuotes({
+    date: 盤後資料日期, openApi: tpexDailyRows, normalizeDate: convertRocDateToIso, fetchJson,
+    readCache: () => Promise.all([
+      readJsonIfExists(path.join(選股雷達資料目錄, 'potential-sources.json')),
+      readJsonIfExists(path.join(資料目錄, 'stocks', 'search.json')),
+    ]),
+  });
+  const 上櫃個股 = 上櫃行情.rows.map(buildTpexStockMarketData);
   const 全部個股 = mergeMarketStockRows(上市個股, 上櫃個股);
   const 個股索引 = new Map(全部個股.map((item) => [item.代號, item]));
   const 評價索引 = new Map(
@@ -3708,7 +3730,6 @@ async function fetchMarketOverview(優先日期 = null, 既有市場總覽 = nul
     .slice(0, 10);
   const 外資類股焦點 = buildForeignSectorFocus(foreignIndustryRows);
   const 外資持股焦點 = buildForeignHoldingFocus(foreignTopRows);
-  const 盤後資料日期 = 最新大盤.日期 ?? 指數卡片[0]?.日期 ?? null;
   // During the session today's MI_INDEX does not exist yet. Only use breadth
   // for the last completed trading day, even if twtazu_od serves old rows.
   let breadthRows = 盤後總覽結果?.date === 盤後資料日期 ? 盤後總覽結果.breadthRows : [];
@@ -3833,7 +3854,7 @@ async function fetchMarketOverview(優先日期 = null, 既有市場總覽 = nul
   const 市場缺少資料集 = [
     !indexRows.length ? '上市指數' : null,
     !stockRows.length ? '上市個股行情' : null,
-    !tpexDailyRows?.length ? '上櫃個股行情' : null,
+    !上櫃個股.length ? '上櫃個股行情' : null,
     !valuationRows.length ? '估值' : null,
     !breadthRows.length ? '市場廣度' : null,
     !近五日節奏.length ? '市場節奏' : null,
@@ -3873,6 +3894,7 @@ async function fetchMarketOverview(優先日期 = null, 既有市場總覽 = nul
         status: 市場來源狀態,
         source: 'twse-tpex-market-data',
         dataDate: 盤後資料日期,
+        tpexDailyQuotes: 上櫃行情.health,
         missingDatasets: 市場缺少資料集,
         marketCadence: {
           status: 沿用節奏日期.length ? 'stale' : 'healthy',

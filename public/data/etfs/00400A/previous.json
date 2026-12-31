@@ -333,11 +333,11 @@
     }
   ],
   "fetchedAt": "2026-12-07T09:44:16.182Z",
-  "stale": false,
+  "stale": true,
   "sourceHealth": {
-    "status": "healthy",
-    "source": "official-provider",
+    "status": "stale",
+    "source": "deployed-cache",
     "dataDate": "2026-12-07",
-    "fetchedAt": "2026-12-07T09:44:16.182Z"
+    "reason": "HTTP 403 Forbidden"
   }
 }

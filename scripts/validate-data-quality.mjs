@@ -86,7 +86,9 @@ async function loadDataDirectory(dataDir) {
   ]);
   const potential = manifest?.potentialRadarPath
     ? await readJson(path.join(dataDir, 'radar', 'potential.json')) : null;
-  return { manifest, dashboard, stockIndex, potential };
+  const search = manifest?.stockSearchPath
+    ? await readJson(path.join(dataDir, 'stocks', 'search.json')) : null;
+  return { manifest, dashboard, stockIndex, potential, search };
 }
 
 function buildMetrics({ manifest, dashboard, stockIndex = null }, source) {
@@ -165,6 +167,9 @@ function buildMetrics({ manifest, dashboard, stockIndex = null }, source) {
     ).size,
     futuresContractIssues: getFuturesSnapshotIssues(futuresOverview),
     etfCount: etfCounts.length > 0 ? Math.min(...etfCounts) : 0,
+    disclosureByFund: Object.fromEntries((Array.isArray(manifest?.latestOverview) ? manifest.latestOverview : [])
+      .filter(fund => fund?.code && isIsoDate(fund.disclosureDate))
+      .map(fund => [fund.code, fund.disclosureDate])),
     stockCount: stockCounts.length > 0 ? Math.min(...stockCounts) : 0,
     validPriceCount,
     revenueCount,
@@ -229,6 +234,10 @@ function validateStructure(data) {
   }
   if (manifest?.potentialRadarPath) {
     const radar = data.potential;
+    const codes = new Set(Array.isArray(data.search) ? data.search.map(row => row.code) : []);
+    if (codes.size < radar?.coverage?.total * 0.9 || codes.size < 1500) {
+      errors.push('Stock search coverage fell to ' + codes.size + ' symbols. Verify both TWSE and TPEx quotes.');
+    }
     const closeDate = marketOverview?.盤後資料日期 ?? marketOverview?.資料日期;
     const completed = Array.isArray(marketOverview?.近五日節奏)
       ? marketOverview.近五日節奏.map(day => day?.日期).filter(date => isIsoDate(date) && date <= closeDate)
@@ -397,6 +406,12 @@ function validateMetrics(candidate, baseline, thresholds) {
       }
     }
 
+    for (const [code, date] of Object.entries(baseline.disclosureByFund ?? {})) {
+      const candidateDate = candidate.disclosureByFund[code];
+      if (candidateDate && candidateDate < date) {
+        errors.push('ETF ' + code + ' disclosure date regressed from ' + date + ' to ' + candidateDate + '.');
+      }
+    }
     const dateKeys = [
       ['generated date', 'generatedDate'],
       ['dashboard generated date', 'dashboardGeneratedDate'],

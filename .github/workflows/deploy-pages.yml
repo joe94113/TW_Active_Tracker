@@ -26,6 +26,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
 
       - name: Setup Node
         uses: actions/setup-node@v6
@@ -42,7 +44,30 @@ jobs:
       - name: Capture checkout data baseline
         run: node scripts/validate-data-quality.mjs --write-baseline "$RUNNER_TEMP/data-quality-baseline.json"
 
+      # Preserve a freshly collected release package on push. Scheduled and
+      # manually triggered updates still run the network refresh.
+      - name: Check for a newly supplied market snapshot
+        id: snapshot
+        if: github.event_name == 'push'
+        run: |
+          if git diff --quiet HEAD^ HEAD -- public/data/manifest.json; then
+            exit 0
+          fi
+          node --input-type=module - <<'NODE'
+          import { appendFileSync, readFileSync } from 'node:fs';
+          const pack = JSON.parse(readFileSync('public/data/manifest.json', 'utf8'));
+          const minutes = (Date.now() - Date.parse(pack.generatedAt)) / 60000;
+          const complete = ['market', 'futures', 'institutional', 'etf', 'margin'].every(
+            key => pack.sourceHealth?.[key]?.status === 'healthy'
+          );
+          if (complete && minutes >= 0 && minutes <= 30) {
+            appendFileSync(process.env.GITHUB_OUTPUT, 'fresh=true\n');
+            console.log('Using freshly supplied snapshot generated at', pack.generatedAt);
+          }
+          NODE
+
       - name: Refresh static market data
+        if: steps.snapshot.outputs.fresh != 'true'
         run: |
           for attempt in 1 2; do
             echo "data:update attempt ${attempt}/2"
@@ -57,7 +82,7 @@ jobs:
             sleep 180
           done
 
-      - name: Validate refreshed data quality
+      - name: Validate release data quality
         run: node scripts/validate-data-quality.mjs --baseline "$RUNNER_TEMP/data-quality-baseline.json"
 
       - name: Build site
